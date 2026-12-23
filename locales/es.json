@@ -208,7 +208,7 @@
     "pending_contracts_title": "Tienes {count} contratos pendientes de firma",
     "pending_contracts_hint": "Revisa cada documento y confírmalo para continuar.",
     "physical_generate": "Generar contrato físico",
-    "physical_generated": "Contrato físico generado. Entrégaselo al comprador.",
+    "physical_generated": "Contrato físico enviado al comprador.",
     "physical_hint": "Se añadirá una copia física de este contrato a tu inventario. Debes entregársela al comprador en persona."
   },
   "contract": {
@@ -1067,6 +1067,7 @@
     "inventory_error": "El inventario no está disponible ahora mismo.",
     "physical_not_allowed": "Solo las ventas entre jugadores pueden usar un contrato físico.",
     "item_void": "Esta copia del contrato ya no es válida.",
-    "contract_write_failed": "No se pudo guardar el contrato."
+    "contract_write_failed": "No se pudo guardar el contrato.",
+    "buyer_offline": "El comprador debe estar conectado para recibir el contrato."
   }
 }

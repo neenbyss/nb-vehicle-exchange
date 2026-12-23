@@ -208,7 +208,7 @@
     "pending_contracts_title": "You have {count} contracts pending signature",
     "pending_contracts_hint": "Review each document and confirm it to continue.",
     "physical_generate": "Generate physical contract",
-    "physical_generated": "Physical contract generated. Hand it to the buyer.",
+    "physical_generated": "Physical contract sent to the buyer.",
     "physical_hint": "A physical copy of this contract will be added to your inventory. You must hand it to the buyer in person."
   },
   "contract": {
@@ -1067,6 +1067,7 @@
     "inventory_error": "The inventory is not available right now.",
     "physical_not_allowed": "Only player-to-player sales can use a physical contract.",
     "item_void": "This contract copy is no longer valid.",
-    "contract_write_failed": "The contract could not be saved."
+    "contract_write_failed": "The contract could not be saved.",
+    "buyer_offline": "The buyer must be online to receive the contract."
   }
 }

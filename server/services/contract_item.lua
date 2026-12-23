@@ -1,6 +1,6 @@
 -- server/services/contract_item.lua - physical copy of a pending contract.
 --
--- The seller issues the item, hands it to the buyer, and the buyer signs by using it. The truth lives in the
+-- The seller issues the item, it lands in the buyer's inventory, and the buyer signs by using it. The truth lives in the
 -- database: contracts.physical_contract_id holds the serial of the only valid copy (0/nil = none). Voiding or
 -- reissuing just changes that number, so a lost, duplicated or stale item can never sign anything.
 ContractItemService = {}
@@ -62,7 +62,7 @@ local function purge(src, contractId)
     return removed
 end
 
----Issues (or reissues) the physical copy to the seller.
+---Issues (or reissues) the physical copy and hands it to the buyer.
 ---@param src number
 ---@param contractId number
 ---@return table envelope
@@ -80,10 +80,13 @@ function ContractItemService:generate(src, contractId)
     if contract.status ~= 'pending_signature' then return failure('generate', { contractId = contractId, status = contract.status }, 'contract_closed') end
     if not contract.buyerIdentifier then return failure('generate', { contractId = contractId }, 'invalid_buyer') end
 
-    -- A reissue voids the previous copy first, so the seller never holds two.
-    local stale = purge(src, contract.id)
+    -- The copy goes straight to the buyer, who must be online. A reissue voids the previous copy first, in both
+    -- inventories, so nobody holds two and the seller keeps none.
+    local buyerSrc = tonumber(Framework.getSourceFromIdentifier(contract.buyerIdentifier))
+    if not buyerSrc or buyerSrc <= 0 then return failure('generate', { contractId = contractId, buyer = contract.buyerIdentifier }, 'buyer_offline') end
+    local stale = purge(src, contract.id) + purge(buyerSrc, contract.id)
     local serial = newSerial()
-    local ok, err = Inventory.give(src, {
+    local ok, err = Inventory.give(buyerSrc, {
         contractId = contract.id,
         serial = serial,
         description = ('%s | %s | %s'):format(contract.number or '', contract.plate or '', contract.modelLabel or contract.model or ''),
@@ -94,13 +97,13 @@ function ContractItemService:generate(src, contractId)
         seller = contract.sellerName,
         buyer = contract.buyerName,
     })
-    if not ok then return failure('generate', { src = src, contractId = contractId, stale = stale }, err or 'item_give_failed') end
+    if not ok then return failure('generate', { src = src, buyerSrc = buyerSrc, contractId = contractId, stale = stale }, err or 'item_give_failed') end
 
     if ContractRepository.update(contract.id, { physical_contract_id = serial }) == nil then
-        purge(src, contract.id)
+        purge(buyerSrc, contract.id)
         return failure('generate', { contractId = contractId }, 'contract_write_failed')
     end
-    lib.print.info(('[contract-item] issued contract=%d serial=%d seller=%s reissued=%s'):format(contract.id, serial, identifier, tostring(stale > 0)))
+    lib.print.info(('[contract-item] issued contract=%d serial=%d seller=%s buyer=%s(src %d) reissued=%s'):format(contract.id, serial, identifier, contract.buyerIdentifier, buyerSrc, tostring(stale > 0)))
     return { success = true, data = { contractId = contract.id } }
 end
 
