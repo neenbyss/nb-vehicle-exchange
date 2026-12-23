@@ -1198,3 +1198,231 @@ button.vx-chip:hover:not(:disabled) {
 .vx-filters .ns-input {
   flex: 0 0 auto;
 }
+
+/* Physical contract: standalone sign sheet (no tablet frame). */
+.vx-sign-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 8, 10, 0.72);
+}
+.vx-sign-sheet {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+.vx-sign-loading {
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+.vx-sign-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vx-sign-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  color: var(--color-primary);
+}
+.vx-sign-title {
+  flex: 1;
+  min-width: 0;
+}
+.vx-sign-title h2 {
+  margin: 0;
+  font: 600 20px/1.2 "Barlow Condensed", Barlow, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.vx-sign-title span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.vx-sign-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.vx-sign-close:hover {
+  border-color: var(--color-border-hover);
+  color: var(--color-text-primary);
+}
+.vx-sign-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.vx-sign-vehicle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.vx-sign-model {
+  display: block;
+  font: 600 22px/1.15 "Barlow Condensed", Barlow, sans-serif;
+}
+.vx-sign-plate {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-deep);
+  font: 500 12px/1.5 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.vx-sign-price {
+  text-align: right;
+}
+.vx-sign-price strong {
+  font: 500 24px/1.1 var(--font-mono);
+  color: var(--color-price-text);
+}
+.vx-sign-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.vx-sign-party {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: var(--color-bg-main);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.vx-sign-party[data-done='true'] {
+  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+}
+.vx-sign-party-role {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.vx-sign-party-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vx-sign-party-date {
+  color: var(--color-text-muted);
+}
+.vx-sign-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+}
+.vx-sign-badge[data-done='true'] {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+.vx-sign-badge .ns-icon {
+  width: 14px;
+  height: 14px;
+}
+.vx-sign-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vx-sign-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.vx-sign-facts div:last-child {
+  border-bottom: 0;
+}
+.vx-sign-facts dt {
+  color: var(--color-text-secondary);
+}
+.vx-sign-facts dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+}
+.vx-sign-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+.vx-sign-notice[data-tone='ok'] {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+.vx-sign-notice[data-tone='wait'] {
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+.vx-sign-actions {
+  display: flex;
+  gap: 10px;
+}
+.vx-sign-main {
+  flex: 1;
+  justify-content: center;
+  padding-block: 11px;
+}
+.vx-sign-secondary {
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  .vx-sign-parties {
+    grid-template-columns: 1fr;
+  }
+  .vx-sign-vehicle {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .vx-sign-price {
+    text-align: left;
+  }
+}

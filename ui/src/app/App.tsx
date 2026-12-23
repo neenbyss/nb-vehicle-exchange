@@ -57,7 +57,8 @@ function closeOnEscape(e: KeyboardEvent) {
   if (creator.get().placing) return;
   if (contractSign.get().contract) {
     // Allow Escape to close the sign panel only if there's a contract
-    contractSign.set({ contract: null, busy: false, signed: false });
+    contractSign.set({ contract: null, busy: false, signed: false, completed: false });
+    closeTop();
     return;
   }
   e.preventDefault();
@@ -75,7 +76,6 @@ export function App() {
   const dealerReady = dealer.use((s) => s.snapshot !== null);
   const adminReady = admin.use((s) => s.snapshot !== null);
   const creatorReady = creator.use((s) => s.data !== null);
-  const signContractContract = contractSign.use((s) => s.contract);
 
   useEffect(() => {
     window.addEventListener('message', receive);
@@ -105,6 +105,21 @@ export function App() {
     );
   }
 
+  // The physical contract is a standalone sheet: no tablet frame around it.
+  if (view === 'signContract') {
+    return (
+      <div className="ns-root" style={themeVars(config.brand.colors)}>
+        <ContractSignPage config={config} />
+        {message && (
+          <div className="vx-toast" role="status" data-tone={tone}>
+            <span>{t(message)}</span>
+            <button onClick={clearMessage} aria-label={t('ui.close')}><X className="ns-icon" /></button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const Page = pages[view] || pages.player;
   const ready = view === 'player' ? vehicleCount >= 0 : view === 'dealer' ? dealerReady || true : view === 'admin' ? adminReady || true : creatorReady || true;
   void ready;
@@ -122,13 +137,6 @@ export function App() {
         <Dialogs />
       </Tablet>
       {!inGame && <PreviewSwitch />}
-
-      {/* Standalone contract sign panel — opened from physical contract item use. */}
-      {signContractContract && (
-        <div className="vx-overlay" style={{ position: 'fixed', inset: 0, zIndex: 900 }}>
-          <ContractSignPage config={config} />
-        </div>
-      )}
     </div>
   );
 }

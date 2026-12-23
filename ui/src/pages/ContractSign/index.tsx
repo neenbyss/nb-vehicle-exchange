@@ -1,137 +1,120 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
+import { Check, Clock, FileSignature, X } from 'lucide-react';
 import { t } from '@/services/i18n';
 import { money, dateTime } from '@/lib/format';
-import { contractSign, openSign, setContract, signContract } from '@/stores/contractSign';
-import { closeTop, session } from '@/stores/session';
+import { contractSign, setContract, signContract } from '@/stores/contractSign';
+import { closeTop } from '@/stores/session';
 import type { PageProps } from '@/types/page';
 
 interface ContractSignProps extends PageProps {}
 
-export function ContractSignPage({ config }: ContractSignProps) {
+interface PartyProps {
+  roleKey: string;
+  name: string;
+  signedAt?: number;
+}
+
+/** One side of the contract with its confirmation state. */
+function Party({ roleKey, name, signedAt }: PartyProps) {
+  const done = signedAt !== undefined;
+  return (
+    <div className="vx-sign-party" data-done={done}>
+      <span className="vx-sign-party-role">{t(roleKey)}</span>
+      <strong className="vx-sign-party-name">{name}</strong>
+      <span className="vx-sign-badge" data-done={done}>
+        {done ? <Check className="ns-icon" /> : <Clock className="ns-icon" />}
+        {done ? t('contract.sign_status_signed') : t('contract.sign_status_pending')}
+      </span>
+      {done && signedAt ? <small className="vx-sign-party-date">{dateTime(signedAt)}</small> : null}
+    </div>
+  );
+}
+
+/** Standalone sheet opened when the buyer uses the physical contract item. */
+export function ContractSignPage(_props: ContractSignProps) {
   const contract = contractSign.use((s) => s.contract);
   const busy = contractSign.use((s) => s.busy);
   const signed = contractSign.use((s) => s.signed);
-  const open = session.use((s) => s.open);
+  const completed = contractSign.use((s) => s.completed);
 
-  useEffect(() => {
-    if (!open) return;
-    // The client opens this view when a physical contract item is used.
-    // The store should already have the contract loaded.
-  }, [open]);
+  const handleClose = useCallback(() => {
+    setContract(null);
+    closeTop();
+  }, []);
 
   const handleSign = useCallback(() => {
     if (!busy && contract) signContract();
   }, [busy, contract]);
 
-  const handleBack = useCallback(() => {
-    setContract(null);
-    closeTop();
-  }, []);
+  if (!contract) {
+    return (
+      <div className="vx-sign-backdrop">
+        <div className="vx-sign-sheet vx-sign-loading">{t('ui.loading')}</div>
+      </div>
+    );
+  }
 
-  if (!contract) return null;
+  const sellerSig = contract.signatures?.seller;
+  const buyerSig = contract.signatures?.buyer;
+  const mine = contract.myRole === 'buyer' ? buyerSig : contract.myRole === 'seller' ? sellerSig : undefined;
+  const alreadySigned = signed || mine !== undefined;
 
-  const sellerSigned = contract.signatures?.seller != null;
-  const buyerSigned = contract.signatures?.buyer != null;
-  const mySign = contract.myRole === 'buyer' ? buyerSigned : false;
+  let notice: { tone: 'ok' | 'wait'; text: string } | null = null;
+  if (completed) notice = { tone: 'ok', text: t('contract.sign_completed') };
+  else if (alreadySigned) notice = { tone: 'wait', text: t('contract.sign_wait_other') };
 
   return (
-    <div className="vx-page">
-      <div className="vx-inline">
-        <button className="ns-button ns-button-sm ns-button-ghost" onClick={handleBack}>
-          ← {t('ui.back')}
-        </button>
-      </div>
-
-      <div className="vx-split">
-        <div className="ns-stack">
-          <div className="ns-panel">
-            <div className="ns-panel-head">
-              <h3>{t('contract.sign_title')}</h3>
-              <span className="ns-meta">{contract.number}</span>
-            </div>
-
-            <div className="vx-inline" style={{ gap: 16 }}>
-              <div className="vx-thumb">
-                <div style={{ width: 48, height: 48, background: '#2a3040', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ fontSize: 20 }}>🚗</span>
-                </div>
-              </div>
-              <div className="vx-row-copy">
-                <strong className="vx-row-title">{contract.modelLabel || contract.model}</strong>
-                <span>
-                  {contract.plate && <span className="vx-plate">{contract.plate}</span>}
-                  {contract.plate && contract.modelLabel ? ' · ' : ''}
-                  {contract.modelLabel}
-                </span>
-                <span>{t('contract.sign_price')} {money(contract.price || 0)}</span>
-              </div>
-            </div>
-
-            <dl className="vx-facts">
-              <div className="vx-fact">
-                <dt>{t('contract.sign_type')}</dt>
-                <dd>{t(`negotiation.type.${contract.type}`)}</dd>
-              </div>
-              <div className="vx-fact">
-                <dt>{t('contract.sign_payment')}</dt>
-                <dd>{t(`contract.payment_method.${contract.paymentMethod}`)}</dd>
-              </div>
-              <div className="vx-fact">
-                <dt>{t('contract.sign_seller')}</dt>
-                <dd>{contract.sellerName || contract.sellerIdentifier || '—'}</dd>
-              </div>
-              <div className="vx-fact">
-                <dt>{t('contract.sign_buyer')}</dt>
-                <dd>{contract.buyerName || contract.buyerIdentifier || '—'}</dd>
-              </div>
-              <div className="vx-fact">
-                <dt>{t('contract.sign_created')}</dt>
-                <dd>{contract.createdAt ? dateTime(contract.createdAt) : '—'}</dd>
-              </div>
-              {sellerSigned && contract.signatures.seller.signedAt && (
-                <div className="vx-fact">
-                  <dt>{t('contract.sign_seller_signed')}</dt>
-                  <dd>{dateTime(contract.signatures.seller.signedAt)}</dd>
-                </div>
-              )}
-              {buyerSigned && contract.signatures.buyer.signedAt && (
-                <div className="vx-fact">
-                  <dt>{t('contract.sign_buyer_signed')}</dt>
-                  <dd>{dateTime(contract.signatures.buyer.signedAt)}</dd>
-                </div>
-              )}
-            </dl>
+    <div className="vx-sign-backdrop" role="dialog" aria-modal="true" aria-label={t('contract.sign_title')}>
+      <div className="vx-sign-sheet">
+        <header className="vx-sign-head">
+          <span className="vx-sign-icon"><FileSignature className="ns-icon" /></span>
+          <div className="vx-sign-title">
+            <h2>{t('contract.sign_title')}</h2>
+            <span>{t('contract.sign_physical_hint')}</span>
           </div>
+          <button className="vx-sign-close" onClick={handleClose} aria-label={t('ui.close')}>
+            <X className="ns-icon" />
+          </button>
+        </header>
 
-          {sellerSigned && !buyerSigned && !mySign && (
-            <div className="ns-panel">
-              <p className="vx-muted">{t('contract.sign_wait_buyer')}</p>
-            </div>
-          )}
-          {signed && (
-            <div className="ns-panel" style={{ borderLeft: '3px solid #3fe96f' }}>
-              <p style={{ color: '#3fe96f' }}>{t('contract.sign_success')}</p>
-            </div>
-          )}
-        </div>
+        <section className="vx-sign-vehicle">
+          <div>
+            <span className="vx-sign-label">{t('contract.party.vehicle')}</span>
+            <strong className="vx-sign-model">{contract.modelLabel || contract.model || '—'}</strong>
+            {contract.plate && <span className="vx-sign-plate">{contract.plate}</span>}
+          </div>
+          <div className="vx-sign-price">
+            <span className="vx-sign-label">{t('contract.sign_price')}</span>
+            <strong>{money(contract.price || 0)}</strong>
+          </div>
+        </section>
 
-        <div className="ns-stack">
-          {sellerSigned && buyerSigned && !signed && (
-            <div className="ns-panel" style={{ borderLeft: '3px solid #3fe96f' }}>
-              <p style={{ color: '#3fe96f' }}>{t('contract.sign_completed')}</p>
-            </div>
-          )}
-          {buyerSigned && !sellerSigned && (
-            <div className="ns-panel" style={{ borderLeft: '3px solid #3fe96f' }}>
-              <p style={{ color: '#3fe96f' }}>{t('contract.sign_already_signed')}</p>
-            </div>
-          )}
-          {!signed && !mySign && (
-            <button className="ns-button ns-button-primary" disabled={busy} onClick={handleSign}>
-              {busy ? '...' : t('contract.sign_action')}
+        <section className="vx-sign-parties">
+          <Party roleKey="contract.sign_seller" name={contract.sellerName || contract.sellerIdentifier || '—'} signedAt={sellerSig?.signedAt} />
+          <Party roleKey="contract.sign_buyer" name={contract.buyerName || contract.buyerIdentifier || '—'} signedAt={buyerSig?.signedAt} />
+        </section>
+
+        <dl className="vx-sign-facts">
+          <div><dt>{t('contract.number')}</dt><dd>{contract.number || '—'}</dd></div>
+          <div><dt>{t('contract.sign_payment')}</dt><dd>{t(`payment.${contract.paymentMethod}`)}</dd></div>
+          <div><dt>{t('contract.sign_created')}</dt><dd>{contract.createdAt ? dateTime(contract.createdAt) : '—'}</dd></div>
+        </dl>
+
+        {notice && (
+          <p className="vx-sign-notice" data-tone={notice.tone}>
+            {notice.tone === 'ok' ? <Check className="ns-icon" /> : <Clock className="ns-icon" />}
+            {notice.text}
+          </p>
+        )}
+
+        <footer className="vx-sign-actions">
+          {!alreadySigned && (
+            <button className="ns-button ns-button-primary vx-sign-main" disabled={busy} onClick={handleSign}>
+              <FileSignature className="ns-icon" /> {busy ? t('ui.loading') : t('contract.sign_action')}
             </button>
           )}
-        </div>
+          <button className="ns-button vx-sign-secondary" onClick={handleClose}>{t('ui.close')}</button>
+        </footer>
       </div>
     </div>
   );

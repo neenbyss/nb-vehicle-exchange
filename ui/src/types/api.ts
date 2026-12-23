@@ -1,4 +1,4 @@
-export type View = 'player' | 'dealer' | 'admin' | 'creator';
+export type View = 'player' | 'dealer' | 'admin' | 'creator' | 'signContract';
 
 export interface Envelope<T> {
   success: boolean;
