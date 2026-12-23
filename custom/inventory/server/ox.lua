@@ -39,7 +39,7 @@ function Inventory.give(src, metadata)
     if not canCarry then return false, 'no_space' end
     local added, detail = call(function() return exports.ox_inventory:AddItem(src, Inventory.item, 1, metadata) end)
     if not added then
-        lib.print.warn(('AddItem refused: src=%s reason=%s'):format(tostring(src), tostring(detail)))
+        lib.print.warn(('ox_inventory rechazo darle el item: src=%s motivo=%s'):format(tostring(src), tostring(detail)))
         return false, 'item_give_failed'
     end
     return true, nil
@@ -72,7 +72,7 @@ end
 -- For a player inventory the id is the server id.
 AddEventHandler('ox_inventory:usedItem', function(inventoryId, itemName, slot, metadata)
     if itemName ~= Inventory.item then return end
-    if Config.Debug then lib.print.info(('[contract-item] ox_inventory:usedItem inv=%s slot=%s'):format(tostring(inventoryId), tostring(slot))) end
+    if Config.Debug then lib.print.info(('[contrato-item] el jugador uso el item: inventario=%s slot=%s'):format(tostring(inventoryId), tostring(slot))) end
     if type(Inventory.onUse) ~= 'function' then return end
     Inventory.onUse(tonumber(inventoryId) or 0, slot, type(metadata) == 'table' and metadata or {})
 end)
@@ -86,8 +86,8 @@ CreateThread(function()
     Wait(1000)
     local ready, reason = Inventory.isReady()
     if ready then
-        lib.print.info(('contract item "%s" found in ox_inventory'):format(Inventory.item))
+        lib.print.info(('item del contrato "%s" encontrado en ox_inventory'):format(Inventory.item))
     else
-        lib.print.error(('contract item "%s" is not available (%s): add it to ox_inventory/data/items.lua and restart ox_inventory, see docs/instalacion.md'):format(Inventory.item, tostring(reason)))
+        lib.print.error(('el item del contrato "%s" NO esta disponible (%s): anadelo a ox_inventory/data/items.lua, reinicia ox_inventory y mira docs/instalacion.md'):format(Inventory.item, tostring(reason)))
     end
 end)

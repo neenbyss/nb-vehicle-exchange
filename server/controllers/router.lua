@@ -72,11 +72,11 @@ local function dispatch(src, request)
             local negotiationId = tonumber(payload.negotiationId)
             if not response.success and negotiationId and NegotiationRepository then
                 local row = NegotiationRepository.get(negotiationId)
-                extra = row and (' negotiation[status=%s type=%s contract=%s expires=%s]'):format(
-                    tostring(row.status), tostring(row.type), tostring(row.contractId), tostring(row.expiresAt)) or ' negotiation[missing]'
+                extra = row and (' negociacion[estado=%s tipo=%s contrato=%s expira=%s]'):format(
+                    tostring(row.status), tostring(row.type), tostring(row.contractId), tostring(row.expiresAt)) or ' negociacion[no existe]'
             end
             lib.print.info(('[rpc] %s src=%s payload=%s -> %s%s'):format(name, tostring(src),
-                json.encode(payload), response.success and 'ok' or ('FAILED ' .. tostring(response.error)), extra))
+                json.encode(payload), response.success and 'ok' or ('ERROR ' .. tostring(response.error)), extra))
         end
     end
     return response

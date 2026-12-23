@@ -39,7 +39,7 @@
     "see_all": "Ver todo",
     "administration": "Administración",
     "business": "Panel empresarial",
-    "creator": "Creator"
+    "creator": "Creador"
   },
   "nav": {
     "home": "Inicio",
@@ -61,7 +61,7 @@
     "search": "Búsqueda global",
     "audit": "Auditoría",
     "operations": "Operaciones",
-    "creator": "Creator"
+    "creator": "Creador"
   },
   "commands": {
     "panel": { "help": "Abre la tablet de Vehicle Exchange" },

@@ -56,7 +56,7 @@ Revisa primero la consola del servidor y la consola del cliente (F8).
 ### El contrato físico no llega al jugador
 
 1. Mira la consola al arrancar: si dice `contract item "nb_contract" is not available`, añade el item como indica la instalación y reinicia `ox_inventory`.
-2. Activa `Config.Debug = true` y repite la operación: cada paso escribe una línea `[contract-item]` con el jugador, el contrato y el motivo del fallo.
+2. Activa `Config.Debug = true` y repite la operación: cada paso escribe una línea `[contrato-item]` con el jugador, el contrato y el motivo del fallo.
 3. Si el vendedor tiene el inventario lleno, verá el aviso de falta de espacio. Si pierde el item, puede generar otro: el anterior queda anulado.
 
 ## Diagnóstico

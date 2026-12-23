@@ -9,7 +9,7 @@ ContractItemService.__index = ContractItemService
 -- Every step is logged: failures always (warn), the rest only with Config.Debug.
 local function trace(step, fields)
     if not Config.Debug then return end
-    lib.print.info(('[contract-item] %s %s'):format(step, json.encode(fields or {})))
+    lib.print.info(('[contrato-item] %s %s'):format(step, json.encode(fields or {})))
 end
 
 function ContractItemService.new(deps)
@@ -26,7 +26,7 @@ end
 local function failure(step, fields, code)
     fields = fields or {}
     fields.error = code
-    lib.print.warn(('[contract-item] %s failed %s'):format(step, json.encode(fields)))
+    lib.print.warn(('[contrato-item] fallo en %s: %s'):format(step, json.encode(fields)))
     return { success = false, error = code }
 end
 
@@ -104,7 +104,7 @@ function ContractItemService:generate(src, contractId)
         purge(buyerSrc, contract.id)
         return failure('generate', { contractId = contractId }, 'contract_write_failed')
     end
-    lib.print.info(('[contract-item] issued contract=%d serial=%d seller=%s buyer=%s(src %d) reissued=%s'):format(contract.id, serial, identifier, contract.buyerIdentifier, buyerSrc, tostring(stale > 0)))
+    lib.print.info(('[contrato-item] contrato %d entregado: serie=%d vendedor=%s comprador=%s (src %d) reemitido=%s'):format(contract.id, serial, identifier, contract.buyerIdentifier, buyerSrc, tostring(stale > 0)))
     return { success = true, data = { contractId = contract.id } }
 end
 
@@ -126,7 +126,7 @@ function ContractItemService:use(src, contractId)
     if result.success then
         Inventory.removeSlot(src, entry.slot)
         ContractRepository.update(contract.id, { physical_contract_id = 0 })
-        lib.print.info(('[contract-item] signed contract=%d by src=%d'):format(contract.id, src))
+        lib.print.info(('[contrato-item] contrato %d firmado con el item por src=%d'):format(contract.id, src))
     else
         failure('use', { src = src, contractId = contractId }, result.error or 'unknown')
     end
@@ -148,7 +148,7 @@ function ContractItemService:cancel(src, contractId)
     end
     ContractRepository.update(contract.id, { physical_contract_id = 0 })
     local removed = Inventory.available and purge(src, contract.id) or 0
-    lib.print.info(('[contract-item] voided contract=%d by src=%d removed=%d'):format(contract.id, src, removed))
+    lib.print.info(('[contrato-item] copia fisica del contrato %d anulada por src=%d (retiradas=%d)'):format(contract.id, src, removed))
     return { success = true }
 end
 
