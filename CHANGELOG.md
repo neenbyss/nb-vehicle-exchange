@@ -4,7 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+
+- Consignments can be created from `Purchases` in the business panel; until now no screen did it.
+
 ### Changed
+
+- Creator: the dealership holder is picked from the connected players by name or ID instead of typing an identifier; the same picker is used to import a vehicle. An identifier can still be pasted for someone who is offline.
+- Creator: capturing your position saves it at once, typed coordinates are saved on leaving the field, and there is no apply button. Showroom slots no longer ask for a vehicle model, and an empty slot is added where you stand. The society account is only asked for when an external account resource is in use. The manager identifier field, which had no effect, is gone: hire the manager from `Employees`.
 
 - Player tablet: only personal matters. Home lists what is waiting for you; `Sell` has its own section; the business and administration panels moved to a separate "Other panels" block; deals you handle as dealership staff are only in the business panel; negotiation tabs no longer overlap; the history section is now a plate check, with your own operations under contracts.
 - Business panel: each position sees only its sections. Consignments and their withdrawals are handled under purchases, and pending approvals can be given there.
@@ -17,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Business and administration panels stayed busy and stopped responding after almost any action, because the action waited for its own refresh.
+- Staff were never offered the dealership's signature, so purchases, sales and consignments made by a dealership could not be completed from the tablet.
 - Valuation: installed upgrades were matched by names the garage never uses (`engine` instead of `modEngine`), so real upgrades added nothing while the wheel type counted as one. Estimates, suggested prices and automatic purchase offers now follow the installed upgrades, so they change for tuned vehicles.
 - Vehicle sheet: the whole garage property table (paint, fuel, health) could be listed as upgrades.
 - Instant purchase: the confirmation button showed the list price even when the server charged the discounted one.

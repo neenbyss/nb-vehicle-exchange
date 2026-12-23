@@ -63,9 +63,9 @@ The business panel shows each position only its own sections. For example, recep
 ### Create a dealership
 
 1. Type `/vehicle-exchange-creator` and press `Create draft`.
-2. In `Identity`, write the name, the business society and the identifier of the business holder.
+2. In `Identity`, write the name and pick the business holder from the list, by name or ID.
 3. In `Location and attention`, use `Use my position` for the premises and for the attention point.
-4. In `Showroom`, write a vehicle model, press `Place vehicle in the world` and confirm with `E`.
+4. In `Showroom`, press `Place vehicle in the world`, move it into place and confirm with `E`.
 5. In `Rules and limits` and `Commissions`, adjust what the business needs.
 6. Open `Publish` and press `Publish`.
 
@@ -129,7 +129,7 @@ The business panel shows each position only its own sections. For example, recep
 
 ### Put a vehicle on consignment
 
-1. An employee with consignment permission records the agreement with listed price, minimum price, commission and duration.
+1. An employee with consignment permission opens `Purchases`, presses `Consign`, picks the customer and their vehicle, sets the sale price and minimum price, and presses `Create agreement`.
 2. The vehicle holder confirms the document in `Contracts` and the employee confirms it from `Purchases`, in the business panel.
 3. The vehicle enters `Inventory` as consignment and can be exhibited.
 4. When it sells, the payment is split between the holder and the business according to the commission.
@@ -140,7 +140,7 @@ The business panel shows each position only its own sections. For example, recep
 ### Set up a dealership showroom
 
 1. Open `/vehicle-exchange-creator` and edit the dealership.
-2. Open `Showroom`, write a model and press `Place vehicle in the world`.
+2. Open `Showroom` and press `Place vehicle in the world`.
 3. Move the vehicle with `W` and `S`, rotate it with `A` and `D` and confirm with `E`.
 4. Repeat for each slot and press `Publish`.
 5. In the business panel, assign each inventory vehicle to a slot.

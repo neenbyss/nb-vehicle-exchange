@@ -63,9 +63,9 @@ El panel empresarial enseña a cada puesto solo sus secciones. Por ejemplo, rece
 ### Crear un concesionario
 
 1. Escribe `/vehicle-exchange-creator` y pulsa `Crear borrador`.
-2. En `Identidad`, escribe el nombre, la sociedad y el identificador del dueño del negocio.
+2. En `Identidad`, escribe el nombre y elige al dueño en la lista, por su nombre o su ID.
 3. En `Ubicación y atención`, usa `Usar mi posición` para el local y para el punto de atención.
-4. En `Exhibición`, escribe el modelo de un vehículo, pulsa `Colocar vehículo en el mundo` y confírmalo con `E`.
+4. En `Exhibición`, pulsa `Colocar vehículo en el mundo`, llévalo a su sitio y confírmalo con `E`.
 5. En `Reglas y límites` y `Comisiones`, ajusta lo que necesite el negocio.
 6. Entra en `Publicar` y pulsa `Publicar`.
 
@@ -129,7 +129,7 @@ El panel empresarial enseña a cada puesto solo sus secciones. Por ejemplo, rece
 
 ### Poner un vehículo en consignación
 
-1. Un empleado con permiso de consignación registra el acuerdo con precio publicado, precio mínimo, comisión y duración.
+1. Un empleado con permiso de consignación abre `Compras`, pulsa `Consignar`, elige al cliente y su vehículo, pone precio de venta y precio mínimo y pulsa `Crear acuerdo`.
 2. El dueño del vehículo confirma el documento desde `Contratos` y el empleado lo confirma desde `Compras`, en el panel empresarial.
 3. El vehículo entra en `Inventario` como consignación y puede exhibirse.
 4. Cuando se vende, el importe se reparte entre el titular y el negocio según la comisión.
@@ -140,7 +140,7 @@ El panel empresarial enseña a cada puesto solo sus secciones. Por ejemplo, rece
 ### Preparar la exhibición de un concesionario
 
 1. Abre `/vehicle-exchange-creator` y edita el concesionario.
-2. Entra en `Exhibición`, escribe un modelo y pulsa `Colocar vehículo en el mundo`.
+2. Entra en `Exhibición` y pulsa `Colocar vehículo en el mundo`.
 3. Mueve el vehículo con `W` y `S`, gíralo con `A` y `D` y confírmalo con `E`.
 4. Repite para cada espacio y pulsa `Publicar`.
 5. En el panel empresarial, asigna cada vehículo del inventario a un espacio.
