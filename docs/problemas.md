@@ -17,8 +17,11 @@ Revisa primero la consola del servidor y la consola del cliente (F8).
 | `/vehicle-exchange-admin` responde **No tienes permiso**. | Tu licencia no tiene `nb_vehicle_exchange.admin`. | Revisa las líneas de [Dar permisos](instalacion.md) y reinicia el servidor. |
 | La tablet no abre. | Falta `ox_lib` o el recurso arrancó antes que el framework. | Pon `ensure ox_lib` y el framework antes de `ensure nb-vehicle-exchange`. |
 | Una venta falla con **El garaje no respondió**. | El garaje no arrancó o su tabla no tiene las columnas esperadas. | Comprueba en `vehicle-exchange-status` el garaje detectado y revisa la consola. |
+| Una venta falla con **No hay fondos suficientes** o **Una de las partes no está conectada** al confirmar. | En ese momento el comprador no tenía saldo o la otra parte estaba desconectada. No se movió dinero. | Resuelve la causa y vuelve a confirmar la operación; no hace falta crear otra oferta. |
+| Una operación aparece como **Revisión manual** en Administración. | El servidor se detuvo mientras se cobraba, o un reembolso no llegó a completarse. No se reintenta sola para no cobrar dos veces. | Revisa los saldos del jugador y del concesionario y corrige a mano lo que falte. |
 | Un vehículo no aparece en **Mis vehículos**. | Su matrícula no está registrada y no se encontró en el garaje. | Pulsa **Sincronizar garaje** o incorpóralo desde la administración. |
 | **Pagar comisiones** falla con **No hay fondos suficientes**. | La cuenta del negocio no cubre la comisión. | Ingresa fondos o paga menos comisiones a la vez. |
+| Al guardar un concesionario aparece **El color no es válido** o **La dirección del logotipo debe empezar por https://**. | El color admite solo `#rrggbb` y el logotipo solo direcciones `https://`. | Elige el color con el selector y pega una dirección de imagen segura, o deja el campo vacío. |
 | La venta automática no aparece. | Está desactivada o fuera de su horario. | Actívala en la configuración del negocio y revisa su franja horaria. |
 
 ## Soluciones detalladas

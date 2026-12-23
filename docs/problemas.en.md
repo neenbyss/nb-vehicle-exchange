@@ -17,8 +17,11 @@ Check the server console and the client console (F8) first.
 | `/vehicle-exchange-admin` answers **You do not have permission**. | Your license lacks `nb_vehicle_exchange.admin`. | Review the lines in [Grant permissions](instalacion.md) and restart the server. |
 | The tablet does not open. | `ox_lib` is missing or the resource started before the framework. | Put `ensure ox_lib` and the framework before `ensure nb-vehicle-exchange`. |
 | A sale fails with **The garage did not answer**. | The garage did not start or its table lacks the expected columns. | Check the garage line in `vehicle-exchange-status` and review the console. |
+| A sale fails with **There are not enough funds** or **One of the parties is not online** when confirming. | At that moment the buyer lacked funds or the other party was offline. No money moved. | Fix the cause and confirm the operation again; there is no need to create another offer. |
+| An operation shows **Manual review** in Administration. | The server stopped while the payment was being taken, or a refund did not complete. It is not retried on its own so nobody is charged twice. | Check the balances of the player and the dealership and fix what is missing by hand. |
 | A vehicle does not appear in **My vehicles**. | Its plate is not registered and was not found in the garage. | Press **Sync garage** or incorporate it from administration. |
 | **Pay commissions** fails with **There are not enough funds**. | The business account does not cover the commission. | Add funds or pay fewer commissions at once. |
+| Saving a dealership shows **The color is not valid** or **The logo address must start with https://**. | The color only accepts `#rrggbb` and the logo only accepts `https://` addresses. | Pick the color with the selector and paste a secure image address, or leave the field empty. |
 | Automatic sale is not offered. | It is disabled or outside its schedule. | Enable it in the business settings and review its time range. |
 
 ## Detailed fixes

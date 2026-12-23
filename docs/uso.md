@@ -12,11 +12,15 @@ page: uso
 
 Los jugadores abren la tablet con `/vehicle-exchange` o con la tecla `F7`. Con `F8` ofrecen su vehículo al jugador más cercano. Un empleado de concesionario abre el panel empresarial con `/vehicle-exchange-dealer`. Los administradores usan `/vehicle-exchange-admin` y `/vehicle-exchange-creator`. Un jugador sin permiso que escribe un comando de administrador recibe el aviso **No tienes permiso**.
 
+La tablet muestra solo lo personal: `Inicio` con lo que tienes pendiente, `Mis vehículos`, `Vender`, `Concesionarios`, `Negociaciones`, `Contratos` y `Consultar matrícula`. Quien trabaja en un concesionario o administra el servidor tiene aparte, bajo `Otros paneles`, los accesos `Mi negocio` y `Administración`.
+
+El panel empresarial enseña a cada puesto solo sus secciones. Por ejemplo, recepción ve el resumen y el inventario, sin saldo ni finanzas.
+
 ## Jugadores
 
 ### Vender un vehículo a otro jugador
 
-1. Abre `Mis vehículos`, elige el coche y pulsa `Vender`.
+1. Abre `Vender` y elige el coche. También puedes pulsar `Vender` desde `Mis vehículos`.
 2. Elige `A otro jugador`, selecciona al comprador cercano y escribe el precio.
 3. Pulsa `Enviar oferta` y espera la respuesta.
 
@@ -47,7 +51,7 @@ Los jugadores abren la tablet con `/vehicle-exchange` o con la tecla `F7`. Con `
 
 ### Consultar el historial de un vehículo
 
-1. Abre `Historial`.
+1. Abre `Consultar matrícula`.
 2. Escribe una matrícula y pulsa `Consultar`.
 
 **Resultado:** ves el modelo, los cambios de titular habilitados por el servidor y sus eventos públicos.
@@ -126,7 +130,7 @@ Los jugadores abren la tablet con `/vehicle-exchange` o con la tecla `F7`. Con `
 ### Poner un vehículo en consignación
 
 1. Un empleado con permiso de consignación registra el acuerdo con precio publicado, precio mínimo, comisión y duración.
-2. El dueño del vehículo confirma el documento desde `Contratos` y el empleado lo confirma.
+2. El dueño del vehículo confirma el documento desde `Contratos` y el empleado lo confirma desde `Compras`, en el panel empresarial.
 3. El vehículo entra en `Inventario` como consignación y puede exhibirse.
 4. Cuando se vende, el importe se reparte entre el titular y el negocio según la comisión.
 5. Si el titular quiere retirarlo, abre la ficha del vehículo en `Mis vehículos` y pulsa `Solicitar retirada`.

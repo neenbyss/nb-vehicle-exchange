@@ -4,6 +4,51 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+
+- Player tablet: only personal matters. Home lists what is waiting for you; `Sell` has its own section; the business and administration panels moved to a separate "Other panels" block; deals you handle as dealership staff are only in the business panel; negotiation tabs no longer overlap; the history section is now a plate check, with your own operations under contracts.
+- Business panel: each position sees only its sections. Consignments and their withdrawals are handled under purchases, and pending approvals can be given there.
+- Players no longer see the pricing formula, the suggested dealership prices, the automatic purchase ceiling or character identifiers on documents.
+- Staff without the matching permission no longer receive the business balance, its commission rules or what was paid for each vehicle.
+
+- Player catalog: maximum price filter, result count and a clear button; typed filters send one request after a pause; every server category is listed.
+- Vehicle sheet: engine and body shown as condition bars, upgrades named in the player's language, the balance left after buying (or the shortfall), and the discounted amount with the list price struck through.
+- Dealership cards are tinted with their brand color and an open dealership is shown in green.
+
+### Fixed
+
+- Valuation: installed upgrades were matched by names the garage never uses (`engine` instead of `modEngine`), so real upgrades added nothing while the wheel type counted as one. Estimates, suggested prices and automatic purchase offers now follow the installed upgrades, so they change for tuned vehicles.
+- Vehicle sheet: the whole garage property table (paint, fuel, health) could be listed as upgrades.
+- Instant purchase: the confirmation button showed the list price even when the server charged the discounted one.
+- Searches in the administration and dealership inventory no longer queue one request per key, and a failed search no longer leaves the spinner running.
+- Showroom: walking away from one dealership removed the proximity areas of all of them, so no display vehicle appeared again until the next inventory change. Areas, vehicles and targets are now tracked per dealership; refreshes no longer stack duplicate areas, a model that finishes loading after you left spawns nothing, and attention points follow moved or disabled dealerships.
+- Slot placement: the preview ignored where the camera was facing and used the ground normal as the position when the probe hit; the mouse was locked and the tablet covered the view. The device now hides while placing, the camera can be turned, and movement keys only move the preview. Closing the panel while the model loads cancels cleanly, and an invalid model no longer leaves the creator stuck in placing mode.
+- Dealership panel: a slow response for a previously opened dealership can no longer overwrite the current one.
+- Contracts: a failed instant purchase cancels its deal, and its leftover document can no longer be signed to complete it later at the old price. Administration can no longer re-run a payment whose refund failed, which would charge twice.
+- Creator: a second click while the model loads cannot start a second placement.
+- Creator: the dealership cards and the publish summary labelled the number of display slots as "Status".
+- Brand fields in the creator and dealership settings now line up by their labels; the administration vehicle search shows its whole hint.
+- Administration: an operation whose refund failed now reads "Manual review" instead of offering a retry the server refuses.
+- Transfers: a failure before any value moved (validation, an offline party, a buyer without funds) was stored as a permanent failure, so signing again always returned the old error. Those failures now start a fresh attempt; failures after money moved still wait for administration.
+- Transfers: when the payout failed after the buyer was charged, the refund result was ignored and, for dealership sales, never attempted. The refund is now verified and an unrecoverable one is reported as `reversal_failed`.
+- Transfers: a dealership purchase now checks the price and the deal lock like the player sale does.
+- Transfers: a payment interrupted by a restart or an error could be taken a second time on retry, and recovery recorded it as closed without charging. It is now left for manual review (`money_unverified`).
+- Transfers: retrying after a refunded delivery skipped every check, so a vehicle the seller no longer owned could be charged and delivered again. The retry now validates from scratch.
+- Instant purchase and sale: a failure that moved nothing left a document pending signature that administration could later complete, charging the player. The document and its operation are now closed.
+- Administration: the operations table showed internal codes for type, step and error.
+- Creator: unsaved changes were discarded without warning when going back to the list or to administration.
+- Counts of one now read in the singular.
+
+### Security
+
+- `getVehicle` returned the private file of any dealership-owned vehicle (previous owners, event details, the open deal and listing terms) to any player. It now requires ownership or membership in that dealership.
+- The public showroom data included each listing's minimum negotiable price; it is no longer sent to clients.
+- Dealership accent color and logo were stored as free text and rendered as a CSS custom property and an image source. `DealerRules.normalizeAccent` / `normalizeLogo` now canonicalize them (`#rrggbb`; `https://` or `nui://` only) on create, draft save, publish and profile update; invalid values answer `invalid_color` / `invalid_logo`. A stored legacy logo is kept untouched unless the editor changes it.
+
+### Changed
+
+- Creator and dealership settings share `BrandFields` (color picker with hex input, logo with live preview); the creator identity tab groups brand and ownership fields.
+
 ### Fixed
 
 - Dealership and admin panels crashed on several calls: services called each other's methods with `.` instead of `:` (the dealer summary, contracts, stats and negotiation lists), `EmployeeService` referenced fields it does not have (hire, rehire, fire and suspend could not run), and the admin vehicle list called a method that does not exist.

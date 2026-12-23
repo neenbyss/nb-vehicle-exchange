@@ -12,11 +12,15 @@ page: uso
 
 Players open the tablet with `/vehicle-exchange` or the `F7` key. With `F8` they offer their vehicle to the nearest player. A dealership employee opens the business panel with `/vehicle-exchange-dealer`. Administrators use `/vehicle-exchange-admin` and `/vehicle-exchange-creator`. A player without permission who types an administrator command receives the **You do not have permission** notice.
 
+The tablet shows only personal matters: `Home` with what is waiting for you, `My vehicles`, `Sell`, `Dealerships`, `Negotiations`, `Contracts` and `Plate check`. Whoever works at a dealership or administers the server finds `My business` and `Administration` apart, under `Other panels`.
+
+The business panel shows each position only its own sections. For example, reception sees the overview and the inventory, without balance or finance.
+
 ## Players
 
 ### Sell a vehicle to another player
 
-1. Open `My vehicles`, pick the car and press `Sell`.
+1. Open `Sell` and pick the car. You can also press `Sell` from `My vehicles`.
 2. Choose `To another player`, select the nearby buyer and write the price.
 3. Press `Send offer` and wait for the answer.
 
@@ -47,7 +51,7 @@ Players open the tablet with `/vehicle-exchange` or the `F7` key. With `F8` they
 
 ### Check a vehicle history
 
-1. Open `History`.
+1. Open `Plate check`.
 2. Write a plate and press `Look up`.
 
 **Result:** you see the model, the holder changes enabled by the server and its public events.
@@ -126,7 +130,7 @@ Players open the tablet with `/vehicle-exchange` or the `F7` key. With `F8` they
 ### Put a vehicle on consignment
 
 1. An employee with consignment permission records the agreement with listed price, minimum price, commission and duration.
-2. The vehicle holder confirms the document in `Contracts` and the employee confirms it too.
+2. The vehicle holder confirms the document in `Contracts` and the employee confirms it from `Purchases`, in the business panel.
 3. The vehicle enters `Inventory` as consignment and can be exhibited.
 4. When it sells, the payment is split between the holder and the business according to the commission.
 5. If the holder wants it back, they open the vehicle file in `My vehicles` and press `Request withdrawal`.
