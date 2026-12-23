@@ -53,7 +53,7 @@ end
 function ContractService:staffAccess(src, dealerId, identifier)
     local isAdmin = src and src > 0 and SafeEvent.Can(src, 'admin') or false
     if not dealerId or not identifier then return isAdmin, nil, nil end
-    local employee = self.employees.getByDealerIdentifier(dealerId, identifier)
+    local employee = self.employees:getByDealerIdentifier(dealerId, identifier)
     local dealer = self.dealers.get(dealerId)
     local settings = dealer and DealerRules.settings(dealer.settings) or nil
     return isAdmin, employee, settings
@@ -67,7 +67,7 @@ function ContractService:createForNegotiation(negotiation)
     if not vehicle then return nil, 'vehicle_missing' end
     local dealer = negotiation.dealerId and self.dealers.get(negotiation.dealerId) or nil
     local settings = dealer and DealerRules.settings(dealer.settings) or nil
-    local employee = negotiation.employeeId and self.employees.get(negotiation.employeeId) or nil
+    local employee = negotiation.employeeId and self.employees:get(negotiation.employeeId) or nil
     local meta = negotiation.meta or {}
     local price = negotiation.currentPrice
 
@@ -185,7 +185,7 @@ function ContractService:roleFor(src, contract)
     end
     -- Only active staff of the dealership may confirm the business side; administrators do not sign in their name.
     if contract.dealerId then
-        local employee = self.employees.getByDealerIdentifier(contract.dealerId, identifier)
+        local employee = self.employees:getByDealerIdentifier(contract.dealerId, identifier)
         if employee then
             if employee.status ~= 'active' then return nil, 'employee_suspended' end
             local permission = 'manage_consignment'
@@ -296,7 +296,7 @@ function ContractService:getForViewer(src, contractId)
     local identifier = Framework.getIdentifier(src)
     local isAdmin = SafeEvent.Can(src, 'admin')
     local participant = self:roleForIdentifier(contract, identifier) ~= nil
-    local employee = contract.dealerId and identifier and self.employees.getByDealerIdentifier(contract.dealerId, identifier) or nil
+    local employee = contract.dealerId and identifier and self.employees:getByDealerIdentifier(contract.dealerId, identifier) or nil
     local isStaff = employee ~= nil and (employee.status == 'active' or employee.status == 'suspended')
     if not isAdmin and not participant and not isStaff then return { success = false, error = 'forbidden' } end
     local includeCommission = isAdmin or (employee ~= nil and Rules.dealerCan(employee.role, 'view_finance', employee.permissions))

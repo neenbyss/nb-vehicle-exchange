@@ -39,7 +39,7 @@ function EmployeeService:create(data)
     return self.employeeRepo.create(data)
 end
 
-function EmployeeService:update(id, fields)
+function EmployeeService:updateRecord(id, fields)
     return self.employeeRepo.update(id, fields)
 end
 
@@ -66,7 +66,7 @@ end
 ---@param identifier string
 ---@return table|nil
 function EmployeeService:find(dealerId, identifier)
-    local employee = self.employees.getByDealerIdentifier(dealerId, identifier)
+    local employee = self.employeeRepo.getByDealerIdentifier(dealerId, identifier)
     if not employee or employee.status == 'fired' then return nil end
     return employee
 end
@@ -115,7 +115,7 @@ end
 ---@param to number epoch
 ---@return table stats
 function EmployeeService:activityStats(employee, from, to)
-    local contracts = self.contracts.listForDealer(employee.dealerId, { employeeIdentifier = employee.identifier, status = 'completed', limit = 200 })
+    local contracts = self.contractSvc.listForDealer(employee.dealerId, { employeeIdentifier = employee.identifier, status = 'completed', limit = 200 })
     local sales, purchases, soldAmount, margin = 0, 0, 0, 0
     for _, contract in ipairs(contracts) do
         if contract.completedAt and contract.completedAt >= from and contract.completedAt <= to then
@@ -128,7 +128,7 @@ function EmployeeService:activityStats(employee, from, to)
             end
         end
     end
-    local commissions = self.finance.commissionTotalsForEmployee(employee.dealerId, employee.identifier, from, to)
+    local commissions = self.financeSvc.commissionTotalsForEmployee(employee.dealerId, employee.identifier, from, to)
     return {
         sales = sales, purchases = purchases, soldAmount = soldAmount, margin = margin,
         commissions = commissions,
@@ -205,10 +205,10 @@ function EmployeeService:hire(src, dealerId, payload)
         self.employeeRepo.addEvent(existing.id, dealerId, 'rehired', { role = role }, {
             identifier = actorIdentifier, name = actor.name,
         })
-        self.audit:log(src, 'employee_rehired', {
+        self.auditSvc:log(src, 'employee_rehired', {
             referenceType = 'employee', referenceId = existing.id, after = { identifier = identifier, role = role },
         })
-        return { success = true, data = { employee = self.employees.get(existing.id) } }
+        return { success = true, data = { employee = self.employeeRepo.get(existing.id) } }
     end
 
     local limit = Config.Business.limits.maxEmployeesPerDealer or 60
@@ -219,10 +219,10 @@ function EmployeeService:hire(src, dealerId, payload)
     })
     if not id then return { success = false, error = 'unknown' } end
     self.employeeRepo.addEvent(id, dealerId, 'hired', { role = role }, { identifier = actorIdentifier, name = actor.name })
-    self.auditSvc.log(src, 'employee_hired', {
+    self.auditSvc:log(src, 'employee_hired', {
         referenceType = 'employee', referenceId = id, after = { identifier = identifier, name = name, role = role },
     })
-    return { success = true, data = { employee = self.employees.get(id) } }
+    return { success = true, data = { employee = self.employeeRepo.get(id) } }
 end
 
 ---Changes role and permission overrides of an employee. The owner role cannot be changed here.
@@ -263,7 +263,7 @@ function EmployeeService:update(src, dealerId, employeeId, payload)
     self.employeeRepo.addEvent(employeeId, dealerId, 'updated', { before = before, after = update }, {
         identifier = actorIdentifier, name = actor.name,
     })
-    self.auditSvc.log(src, 'employee_updated', {
+    self.auditSvc:log(src, 'employee_updated', {
         referenceType = 'employee', referenceId = employeeId, before = before, after = update,
     })
     return { success = true, data = { employee = self.employeeRepo.get(employeeId) } }
@@ -288,7 +288,7 @@ function EmployeeService:suspend(src, dealerId, employeeId, suspended)
     self.employeeRepo.addEvent(employeeId, dealerId, suspended and 'suspended' or 'reactivated', nil, {
         identifier = actorIdentifier, name = actor.name,
     })
-    self.auditSvc.log(src, suspended and 'employee_suspended' or 'employee_reactivated', {
+    self.auditSvc:log(src, suspended and 'employee_suspended' or 'employee_reactivated', {
         referenceType = 'employee', referenceId = employeeId,
         before = { status = employee.status }, after = { status = status },
     })
@@ -313,7 +313,7 @@ function EmployeeService:fire(src, dealerId, employeeId, reason)
     self.employeeRepo.addEvent(employeeId, dealerId, 'fired', { reason = reason }, {
         identifier = actorIdentifier, name = actor.name,
     })
-    self.auditSvc.log(src, 'employee_fired', {
+    self.auditSvc:log(src, 'employee_fired', {
         reason = reason, referenceType = 'employee', referenceId = employeeId,
         before = { status = employee.status }, after = { status = 'fired' },
     })

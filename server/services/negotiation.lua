@@ -37,7 +37,7 @@ end
 ---@param kind string|nil
 ---@param exceptIdentifier string|nil
 function NegotiationService:notifyDealer(dealerId, key, params, kind, exceptIdentifier)
-    for _, employee in ipairs(self.employees.listByDealer(dealerId)) do
+    for _, employee in ipairs(self.employees:listByDealer(dealerId)) do
         if employee.status == 'active' and employee.identifier ~= exceptIdentifier then
             local src = Framework.getSourceFromIdentifier(employee.identifier)
             if src then Notify.send(src, key, params, kind) end

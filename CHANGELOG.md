@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Dealership and admin panels crashed on several calls: services called each other's methods with `.` instead of `:` (the dealer summary, contracts, stats and negotiation lists), `EmployeeService` referenced fields it does not have (hire, rehire, fire and suspend could not run), and the admin vehicle list called a method that does not exist.
 - Player sale: the transfer rejected the vehicle with "cannot be transferred right now" because the sale itself had locked it. A locked vehicle is now accepted when the open deal is the one of the contract being signed.
 - Signing: the transfer never ran after both parties signed (the completeness check received the signature table instead of the contract), leaving the sale pending forever.
 - Accepting, rejecting, cancelling or countering a negotiation always answered "negotiation closed": the status transition bound the id and the status list in the wrong order, so no row ever matched. Same fix for dealership inventory transitions.

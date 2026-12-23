@@ -183,7 +183,7 @@ end
 function StatsService:employees(dealerId, period, from, to)
     local fromTs, toTs = self:range(period, from, to)
     local list = {}
-    for _, employee in ipairs(self.employees.listByDealer(dealerId)) do
+    for _, employee in ipairs(self.employees:listByDealer(dealerId)) do
         local contracts = self.contracts.listForDealer(dealerId, { employeeIdentifier = employee.identifier, status = 'completed', limit = 200 })
         local sales, purchases, soldAmount, margin = 0, 0, 0, 0
         for _, contract in ipairs(contracts) do

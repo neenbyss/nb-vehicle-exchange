@@ -18,6 +18,7 @@ function AdminService.new(deps)
         transfer = deps.transfer,          -- TransferService
         vehicleRepo = deps.vehicleRepo,    -- VehicleRepository (by-plate lookups)
         catalog = deps.catalog,            -- CatalogService
+        inventoryRepo = deps.inventoryRepo, -- InventoryRepository (active listing by vehicle)
     }, AdminService)
 end
 
@@ -116,7 +117,7 @@ function AdminService:vehicles(filters)
     for i, vehicle in ipairs(list) do
         local decorated = self.catalog:decorateVehicle(vehicle)
         decorated.transfers = self.vehicleRepo.countTransfers(vehicle.id)
-        decorated.listing = self.inventorySvc.getActiveByVehicle(vehicle.id) ~= nil
+        decorated.listing = self.inventoryRepo.getActiveByVehicle(vehicle.id) ~= nil
         out[i] = decorated
     end
     return out, total
@@ -131,7 +132,7 @@ function AdminService:vehicleDetail(vehicleId)
     decorated.events = self.vehicleSvc:formatEvents((self.vehicleRepo.eventsFor(vehicleId, 150, 0)), true)
     decorated.plates = self.vehicleRepo.platesFor(vehicleId)
     decorated.transfers = self.vehicleRepo.countTransfers(vehicleId)
-    decorated.listing = self.inventorySvc.getActiveByVehicle(vehicleId)
+    decorated.listing = self.inventoryRepo.getActiveByVehicle(vehicleId)
     decorated.contracts = self.contractSvc.search({ plate = vehicle.plate, limit = 20 })
     return decorated
 end
@@ -156,7 +157,7 @@ function AdminService:retryOperation(src, key)
         self.operationRepo.update(key, { status = 'started', error = nil })
     end
     local result = self.transfer:complete(src, contractId)
-    self.auditSvc.log(src, 'operation_retried', {
+    self.auditSvc:log(src, 'operation_retried', {
         referenceType = 'operation', referenceId = key, after = { success = result.success, error = result.error },
     })
     return result

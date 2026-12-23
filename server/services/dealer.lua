@@ -254,13 +254,13 @@ end
 ---@param name string
 function DealerService:ensureOwner(dealerId, identifier, name)
     if not identifier or identifier == '' then return end
-    local existing = self.employees.getByDealerIdentifier(dealerId, identifier)
+    local existing = self.employees:getByDealerIdentifier(dealerId, identifier)
     if existing then
-        if existing.role ~= 'owner' then self.employees.update(existing.id, { role = 'owner', status = 'active', firedAt = 0 }) end
+        if existing.role ~= 'owner' then self.employees:updateRecord(existing.id, { role = 'owner', status = 'active', firedAt = 0 }) end
         return
     end
-    local id = self.employees.create({ dealerId = dealerId, identifier = identifier, name = name or identifier, role = 'owner', status = 'active', hiredAt = now() })
-    if id then self.employees.addEvent(id, dealerId, 'hired', { role = 'owner' }, { identifier = 'system', name = 'system' }) end
+    local id = self.employees:create({ dealerId = dealerId, identifier = identifier, name = name or identifier, role = 'owner', status = 'active', hiredAt = now() })
+    if id then self.employees:addEvent(id, dealerId, 'hired', { role = 'owner' }, { identifier = 'system', name = 'system' }) end
 end
 
 ---Disables a dealership. Operations, contracts and history are kept.
@@ -621,7 +621,7 @@ function DealerService:adminList()
     local list = {}
     for _, dealer in ipairs(self.dealers.listAll()) do
         local summary = self:summary(dealer)
-        summary.employees = self.employees.countActive(dealer.id)
+        summary.employees = self.employees:countActive(dealer.id)
         summary.slots = self.dealers.countSlots(dealer.id)
         summary.ownerIdentifier = dealer.ownerIdentifier
         summary.societyAccount = dealer.societyAccount
