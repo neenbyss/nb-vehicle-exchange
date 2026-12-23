@@ -958,6 +958,8 @@
     "invalid_plate": "The plate is not valid.",
     "invalid_photo": "The photo address is not valid.",
     "invalid_location": "The coordinates are not valid.",
+    "invalid_color": "The color is not valid. Use the #rrggbb format.",
+    "invalid_logo": "The logo address must start with https://.",
     "invalid_model": "The vehicle model is not valid.",
     "invalid_role": "That role is not valid.",
     "invalid_rule": "The commission rule is not valid.",

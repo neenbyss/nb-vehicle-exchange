@@ -211,7 +211,53 @@ function DealerRules.validateProfile(payload)
     if description ~= nil and (type(description) ~= 'string' or #description > (Config.Business.limits.maxDescriptionLength or 600)) then
         return false, 'invalid_description'
     end
+    if not DealerRules.validAccent(payload.accent) then return false, 'invalid_color' end
+    if not DealerRules.validLogo(payload.logo) then return false, 'invalid_logo' end
     return true, nil
+end
+
+---Normalizes a brand color to lowercase `#rrggbb`. Empty or missing means "no accent".
+---@param value any
+---@return string|nil hex nil when the value is not a valid color
+function DealerRules.normalizeAccent(value)
+    if value == nil then return '' end
+    if type(value) ~= 'string' then return nil end
+    local trimmed = value:match('^%s*(.-)%s*$')
+    if trimmed == '' then return '' end
+    local digits = trimmed:match('^#(%x%x%x%x%x%x)$')
+    if digits then return '#' .. digits:lower() end
+    local short = trimmed:match('^#(%x%x%x)$')
+    if short then
+        return '#' .. short:gsub('.', function(c) return (c .. c):lower() end)
+    end
+    return nil
+end
+
+---@param value any
+---@return boolean
+function DealerRules.validAccent(value)
+    return DealerRules.normalizeAccent(value) ~= nil
+end
+
+---Normalizes a logo address: https or nui only, no whitespace, quotes or markup. Empty means "no logo".
+---@param value any
+---@return string|nil url nil when the value is not an accepted address
+function DealerRules.normalizeLogo(value)
+    if value == nil then return '' end
+    if type(value) ~= 'string' then return nil end
+    local trimmed = value:match('^%s*(.-)%s*$')
+    if trimmed == '' then return '' end
+    if #trimmed > 255 then return nil end
+    if trimmed:find('[%s%c"\'<>`\\]') then return nil end
+    local lowered = trimmed:lower()
+    if lowered:sub(1, 8) ~= 'https://' and lowered:sub(1, 6) ~= 'nui://' then return nil end
+    return trimmed
+end
+
+---@param value any
+---@return boolean
+function DealerRules.validLogo(value)
+    return DealerRules.normalizeLogo(value) ~= nil
 end
 
 ---Allowed payment methods for a dealership transaction.

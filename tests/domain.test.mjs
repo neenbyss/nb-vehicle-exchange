@@ -389,6 +389,37 @@ test('dealership rules: settings, schedule, purchase and sale checks', async () 
   });
 });
 
+test('dealership profile: brand color and logo are normalized and unsafe values rejected', async () => {
+  await withLua((run) => {
+    run(`
+      assertEq(DealerRules.normalizeAccent('#8B6CFF'), '#8b6cff', 'hex lowercased')
+      assertEq(DealerRules.normalizeAccent(' #abc '), '#aabbcc', 'short hex expanded')
+      assertEq(DealerRules.normalizeAccent(''), '', 'empty means no accent')
+      assertEq(DealerRules.normalizeAccent(nil), '', 'nil means no accent')
+      assertEq(DealerRules.normalizeAccent('red'), nil, 'named color rejected')
+      assertEq(DealerRules.normalizeAccent('#12345'), nil, 'five digits rejected')
+      assertEq(DealerRules.normalizeAccent('#8b6cff;x'), nil, 'css injection rejected')
+      assertEq(DealerRules.normalizeAccent(42), nil, 'non string rejected')
+
+      assertEq(DealerRules.normalizeLogo(''), '', 'empty logo')
+      assertEq(DealerRules.normalizeLogo(' https://cdn.example.com/a.png '), 'https://cdn.example.com/a.png', 'https accepted and trimmed')
+      assertEq(DealerRules.normalizeLogo('nui://res/logo.png'), 'nui://res/logo.png', 'nui accepted')
+      assertEq(DealerRules.normalizeLogo('http://cdn.example.com/a.png'), nil, 'plain http rejected')
+      assertEq(DealerRules.normalizeLogo('javascript:alert(1)'), nil, 'script scheme rejected')
+      assertEq(DealerRules.normalizeLogo('https://x.com/a b.png'), nil, 'whitespace rejected')
+      assertEq(DealerRules.normalizeLogo('https://x.com/a".png'), nil, 'quote rejected')
+      assertEq(DealerRules.normalizeLogo('https://' .. string.rep('a', 260)), nil, 'too long rejected')
+
+      local ok, err = DealerRules.validateProfile({ name = 'Oscar', accent = 'blue' })
+      assertEq(ok, false, 'invalid accent blocks the profile')
+      assertEq(err, 'invalid_color', 'accent error code')
+      ok, err = DealerRules.validateProfile({ name = 'Oscar', logo = 'ftp://x/y.png' })
+      assertEq(err, 'invalid_logo', 'logo error code')
+      assertTrue(DealerRules.validateProfile({ name = 'Oscar', accent = '#8b6cff', logo = 'https://x.com/y.png' }), 'valid profile passes')
+    `);
+  });
+});
+
 test('vehicle upgrades: garage property dumps are reduced to real modifications', async () => {
   await withLua((run) => {
     run(`

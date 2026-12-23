@@ -68,8 +68,8 @@ function DealerService:normalizeProfile(payload)
     return {
         name = cleanText(payload.name, Config.Business.limits.maxNameLength or 80, 'Draft'),
         description = cleanText(payload.description, Config.Business.limits.maxDescriptionLength or 600, ''),
-        logo = cleanText(payload.logo, 255, ''),
-        accent = cleanText(payload.accent, 16, ''),
+        logo = DealerRules.normalizeLogo(payload.logo) or '',
+        accent = DealerRules.normalizeAccent(payload.accent) or '',
         location = cleanCoords(payload.location),
         attention = cleanCoords(payload.attention),
         society = cleanText(payload.society, 64, ''),
@@ -375,14 +375,18 @@ function DealerService:updateProfile(src, dealerId, payload)
         local ok, err = self.employees:require(actor, 'edit_settings')
         if not ok then return { success = false, error = err } end
     end
-    local ok, err = DealerRules.validateProfile({ name = payload.name or dealer.name, description = payload.description or dealer.description })
+    local logoChanged = payload.logo ~= nil and payload.logo ~= dealer.logo
+    local ok, err = DealerRules.validateProfile({
+        name = payload.name or dealer.name, description = payload.description or dealer.description,
+        accent = payload.accent, logo = logoChanged and payload.logo or nil,
+    })
     if not ok then return { success = false, error = err } end
     local before = { name = dealer.name, description = dealer.description, logo = dealer.logo, accent = dealer.accent, attention = dealer.attention }
     local update = {
         name = cleanText(payload.name, Config.Business.limits.maxNameLength or 80, dealer.name),
         description = cleanText(payload.description, Config.Business.limits.maxDescriptionLength or 600, dealer.description),
-        logo = payload.logo ~= nil and cleanText(payload.logo, 255, dealer.logo) or dealer.logo,
-        accent = payload.accent ~= nil and cleanText(payload.accent, 16, dealer.accent) or dealer.accent,
+        logo = logoChanged and DealerRules.normalizeLogo(payload.logo) or dealer.logo,
+        accent = payload.accent ~= nil and DealerRules.normalizeAccent(payload.accent) or dealer.accent,
     }
     if payload.attention ~= nil then
         local coords = cleanCoords(payload.attention)
@@ -669,7 +673,7 @@ function DealerService:exhibitionData()
                         id = item.vehicleId, plate = vehicle.plate, model = vehicle.model, modelLabel = vehicle.modelLabel,
                         photo = vehicle.photo, color = vehicle.color, mileage = vehicle.mileage,
                         engineHealth = vehicle.engineHealth, bodyHealth = vehicle.bodyHealth, category = vehicle.category,
-                        listedPrice = item.listedPrice, minPrice = item.minPrice,
+                        listedPrice = item.listedPrice,
                     },
                 }
             end

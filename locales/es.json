@@ -958,6 +958,8 @@
     "invalid_plate": "La matrícula no es válida.",
     "invalid_photo": "La dirección de la foto no es válida.",
     "invalid_location": "Las coordenadas no son válidas.",
+    "invalid_color": "El color no es válido. Usa el formato #rrggbb.",
+    "invalid_logo": "La dirección del logotipo debe empezar por https://.",
     "invalid_model": "El modelo de vehículo no es válido.",
     "invalid_role": "Ese puesto no es válido.",
     "invalid_rule": "La regla de comisión no es válida.",

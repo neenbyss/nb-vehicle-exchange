@@ -102,7 +102,9 @@ RpcRouter.operation('getVehicle', {
     handler = function(src, payload)
         local identifier = Framework.getIdentifier(src)
         if not identifier then return { success = false, error = 'invalid_player' } end
-        local detail = App.vehicle:detailForOwner(identifier, payload.vehicleId)
+        local detail = App.vehicle:detailForOwner(identifier, payload.vehicleId, function(dealerId)
+            return SafeEvent.Can(src, 'admin') or App.employee:find(dealerId, identifier) ~= nil
+        end)
         if not detail then return { success = false, error = 'vehicle_missing' } end
         local negotiation = App.db.negotiation.getOpenForVehicle(payload.vehicleId)
         detail.negotiation = negotiation and App.negotiation:decorate(negotiation, identifier) or nil

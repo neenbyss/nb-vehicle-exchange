@@ -125,15 +125,16 @@ function VehicleService:listMine(identifier, name)
     return list
 end
 
----Owner-level vehicle detail.
+---Private vehicle file: the owner, or staff of the dealership that holds it.
 ---@param identifier string
 ---@param vehicleId number
+---@param isStaff fun(dealerId: number): boolean
 ---@return table|nil detail
-function VehicleService:detailForOwner(identifier, vehicleId)
+function VehicleService:detailForOwner(identifier, vehicleId, isStaff)
     local vehicle = self.vehicles.getById(vehicleId)
     if not vehicle then return nil end
     local isOwner = vehicle.ownerType == 'player' and vehicle.ownerRef == identifier
-    local isDealerVehicle = vehicle.ownerType == 'dealer'
+    local isDealerVehicle = vehicle.ownerType == 'dealer' and isStaff(tonumber(vehicle.ownerRef))
     if not isOwner and not isDealerVehicle then return nil end
     local decorated = self.catalog:decorateVehicle(vehicle)
     local events = self.vehicles.eventsFor(vehicleId, 100, 0)
