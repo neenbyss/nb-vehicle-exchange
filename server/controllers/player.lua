@@ -319,7 +319,7 @@ RpcRouter.operation('getDealerCatalogItem', {
                 engineCondition = VehicleRules.conditionBucket(vehicle.engineHealth),
                 bodyCondition = VehicleRules.conditionBucket(vehicle.bodyHealth),
             },
-            valuation = App.valuation:estimate(item.vehicle, settings),
+            valuation = ValuationRules.publicView(App.valuation:estimate(item.vehicle, settings)),
             autoSale = settings.autoSaleEnabled == true and DealerRules.autoSaleAvailable(settings, DealerRules.hourOf(os.time())),
             display = settings.display,
             open = DealerRules.isOpenAt(settings, DealerRules.hourOf(os.time())),
@@ -358,7 +358,7 @@ RpcRouter.operation('autoBuyQuote', {
         if not settings.autoBuyEnabled then return { success = false, error = 'auto_buy_disabled' } end
         local offer = App.valuation:autoBuyOffer(vehicle, dealer)
         return { success = true, data = {
-            dealerId = dealer.id, dealerName = dealer.name, estimate = offer.estimate, offer = offer.offer, maxPrice = offer.maxPrice,
+            dealerId = dealer.id, dealerName = dealer.name, estimate = ValuationRules.publicView(offer.estimate), offer = offer.offer,
             accepted = offer.offer > 0,
         } }
     end,
@@ -383,7 +383,7 @@ RpcRouter.operation('getValuation', {
             return { success = false, error = 'forbidden' }
         end
         local dealer = payload.dealerId and App.db.dealer.get(payload.dealerId) or nil
-        return { success = true, data = App.valuation:estimate(vehicle, dealer and dealer.settings or nil) }
+        return { success = true, data = ValuationRules.publicView(App.valuation:estimate(vehicle, dealer and dealer.settings or nil)) }
     end,
 })
 

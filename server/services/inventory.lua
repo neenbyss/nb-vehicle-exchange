@@ -21,20 +21,23 @@ local function now()
 end
 
 ---@param item table
+---@param employee table the staff member who will read it
 ---@return table
-function InventoryService:decorate(item)
+function InventoryService:decorate(item, employee)
+    local function can(permission) return Rules.dealerCan(employee.role, permission, employee.permissions) end
+    local seesCost = DealerRules.seesCost({ view_finance = can('view_finance'), buy_vehicles = can('buy_vehicles'), edit_prices = can('edit_prices') })
     local vehicle = self.catalog:decorateVehicle(item.vehicle)
     local ageSeconds = math.max(0, now() - (item.createdAt or now()))
     local settings = self.dealers.get(item.dealerId)
     local valuation = self.valuation:estimate(item.vehicle, settings and settings.settings or nil)
     return {
         id = item.id, dealerId = item.dealerId, vehicleId = item.vehicleId, status = item.status, source = item.source,
-        acquisitionPrice = item.acquisitionPrice, listedPrice = item.listedPrice, minPrice = item.minPrice,
+        acquisitionPrice = seesCost and item.acquisitionPrice or nil, listedPrice = item.listedPrice, minPrice = item.minPrice,
         consignment = item.consignment, acquiredFrom = item.acquiredFrom, employeeId = item.employeeId,
         slotId = item.slotId, contractId = item.contractId, saleContractId = item.saleContractId,
         createdAt = item.createdAt, updatedAt = item.updatedAt, soldAt = item.soldAt, closedAt = item.closedAt,
         ageDays = math.floor(ageSeconds / 86400), ageHours = math.floor(ageSeconds / 3600),
-        margin = item.status == 'sold' and (item.listedPrice - item.acquisitionPrice) or nil,
+        margin = seesCost and item.status == 'sold' and (item.listedPrice - item.acquisitionPrice) or nil,
         valuation = valuation,
         vehicle = {
             id = vehicle.id, plate = vehicle.plate, model = vehicle.model, modelLabel = vehicle.modelLabel,
@@ -61,7 +64,7 @@ function InventoryService:list(src, dealerId, filters)
         sort = filters.sort, limit = filters.limit, offset = filters.offset,
     })
     local list = {}
-    for i, item in ipairs(items) do list[i] = self:decorate(item) end
+    for i, item in ipairs(items) do list[i] = self:decorate(item, employee) end
     return { success = true, data = { items = list, total = total } }
 end
 
@@ -75,10 +78,10 @@ function InventoryService:detail(src, dealerId, inventoryId)
     if not ok then return { success = false, error = err } end
     local item = self.inventory.get(inventoryId)
     if not item or item.dealerId ~= dealerId then return { success = false, error = 'inventory_missing' } end
-    local view = self:decorate(item)
-    view.contracts = self.contracts.listForDealer(dealerId, { limit = 100 })
+    local view = self:decorate(item, employee)
+    local seesFinance = Rules.dealerCan(employee.role, 'view_finance', employee.permissions)
     local related = {}
-    for _, contract in ipairs(view.contracts) do
+    for _, contract in ipairs(seesFinance and self.contracts.listForDealer(dealerId, { limit = 100 }) or {}) do
         if contract.vehicleId == item.vehicleId then related[#related + 1] = contract end
     end
     view.contracts = related

@@ -70,6 +70,7 @@ RpcRouter.operation('dealerSnapshot', {
         local dealer = App.dealer:staffView(payload.dealerId)
         if not dealer then return { success = false, error = 'dealer_missing' } end
         local permissions = permissionMap(employee)
+        DealerRules.redactStaffView(dealer, permissions)
         local report = permissions.view_stats and App.stats:report(payload.dealerId, payload.period or 'today', payload.from, payload.to) or nil
         local negotiations = App.negotiation:listForDealer(payload.dealerId, nil, identifier)
         local contracts = permissions.view_contracts and App.contract:listDealer(payload.dealerId, { limit = 30 }, permissions.view_finance) or {}

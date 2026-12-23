@@ -267,6 +267,26 @@ function DealerRules.validPaymentMethod(method)
     return method == 'bank' or method == 'cash' or method == 'society'
 end
 
+---Positions that set prices or handle money see what the dealership paid; the rest do not need it.
+---@param permissions table<string, boolean>
+---@return boolean
+function DealerRules.seesCost(permissions)
+    return permissions.view_finance == true or permissions.buy_vehicles == true or permissions.edit_prices == true
+end
+
+---Removes from the dealership view what the viewer's position does not manage.
+---@param view table DealerService:staffView result
+---@param permissions table<string, boolean>
+---@return table
+function DealerRules.redactStaffView(view, permissions)
+    if not permissions.view_finance then view.balance = nil end
+    if not (permissions.view_finance or permissions.edit_settings or permissions.configure_commissions) and view.settings then
+        view.settings.commission = nil
+    end
+    if not permissions.edit_settings then view.draft = nil end
+    return view
+end
+
 ---@param value any
 ---@return number
 function DealerRules.hourOf(value)

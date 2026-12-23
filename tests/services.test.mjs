@@ -345,3 +345,33 @@ test('contracts: a document whose deal was cancelled cannot be signed later', as
     `);
   });
 });
+
+test('player tablet: deals handled as dealership staff stay out of the personal list', async () => {
+  await withService((run) => {
+    run(`
+      local created = App:createDealerPurchase(3, { dealerId = 7, vehicleId = 31, price = 50000 })
+      assertTrue(created.success, 'clerk opens the purchase: ' .. tostring(created.error))
+      local id = created.data.negotiationId
+      NegotiationRepo.listForPlayer = function() return { NegotiationRepo.get(id) } end
+
+      assertEq(#App:listForPlayer('char:clerk'), 0, 'the clerk does not see the business deal among their own')
+      local mine = App:listForPlayer('char:seller')
+      assertEq(#mine, 1, 'the seller keeps it')
+      assertEq(mine[1].mySide, 'seller', 'as the seller')
+    `);
+  });
+});
+
+test('business panel: the manager can approve from the dealership list, the clerk cannot', async () => {
+  await withService((run) => {
+    run(`
+      local created = App:createDealerPurchase(3, { dealerId = 7, vehicleId = 31, price = 50000 })
+      local id = created.data.negotiationId
+      NegotiationRepo.listForDealer = function() return { NegotiationRepo.get(id) } end
+
+      assertEq(App:listForDealer(7, nil, 'char:manager')[1].canApprove, true, 'manager may approve')
+      assertEq(App:listForDealer(7, nil, 'char:clerk')[1].canApprove, false, 'clerk may not')
+      assertEq(App:listForDealer(7, nil, nil)[1].canApprove, false, 'no viewer, no action')
+    `);
+  });
+});

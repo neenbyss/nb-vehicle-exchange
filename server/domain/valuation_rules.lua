@@ -130,3 +130,15 @@ function ValuationRules.estimate(input, dealerValuation)
         },
     }
 end
+
+---What a player is shown: the appraisal, without the pricing formula or the dealership's own suggestions.
+---@param estimate table
+---@return table
+function ValuationRules.publicView(estimate)
+    return {
+        value = estimate.value,
+        isEstimate = estimate.isEstimate,
+        confidence = estimate.confidence,
+        limitations = estimate.limitations,
+    }
+end

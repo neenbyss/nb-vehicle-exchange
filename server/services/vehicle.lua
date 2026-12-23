@@ -119,7 +119,7 @@ function VehicleService:listMine(identifier, name)
         decorated.sellBlockedReason = err
         decorated.negotiationId = openNegotiation and openNegotiation.id or nil
         decorated.listingId = listing and listing.id or nil
-        decorated.valuation = self.valuation:estimate(vehicle)
+        decorated.valuation = ValuationRules.publicView(self.valuation:estimate(vehicle))
         list[#list + 1] = decorated
     end
     return list
@@ -141,7 +141,7 @@ function VehicleService:detailForOwner(identifier, vehicleId, isStaff)
     decorated.events = self:formatEvents(events, isOwner or isDealerVehicle)
     decorated.plates = self.vehicles.platesFor(vehicleId)
     decorated.transferCount = self.vehicles.countTransfers(vehicleId)
-    decorated.valuation = self.valuation:estimate(vehicle)
+    decorated.valuation = ValuationRules.publicView(self.valuation:estimate(vehicle))
     return decorated
 end
 

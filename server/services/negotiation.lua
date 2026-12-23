@@ -825,6 +825,16 @@ function NegotiationService:decorate(negotiation, viewerIdentifier)
 end
 
 ---@param negotiation table
+---@param employee table|nil
+---@return boolean whether this employee can give the pending management approval
+function NegotiationService:canApprove(negotiation, employee)
+    local approval = negotiation.approval
+    if not employee or not approval or not approval.required or approval.approved then return false end
+    local permission = negotiation.type == 'dealer_purchase' and 'approve_purchases' or 'approve_discounts'
+    return Rules.dealerCan(employee.role, permission, employee.permissions)
+end
+
+---@param negotiation table
 ---@param identifier string
 ---@return string|nil side
 function NegotiationService:sideForIdentifier(negotiation, identifier)
@@ -847,6 +857,7 @@ function NegotiationService:sideForIdentifier(negotiation, identifier)
     return nil
 end
 
+---Personal deals only: what the player handles for a dealership belongs to the business panel.
 ---@param identifier string
 ---@return table[]
 function NegotiationService:listForPlayer(identifier)
@@ -861,7 +872,7 @@ function NegotiationService:listForPlayer(identifier)
         view.canReject = canAct
         view.canCancel = side ~= nil and Rules.isOpenNegotiation(negotiation.status) and negotiation.status ~= 'pending_signature'
         view.awaitingMe = side ~= nil and negotiation.lastActorSide ~= side and Rules.isOpenNegotiation(negotiation.status) and negotiation.status ~= 'pending_signature'
-        list[#list + 1] = view
+        if side == 'seller' or side == 'buyer' then list[#list + 1] = view end
     end
     return list
 end
@@ -872,11 +883,13 @@ end
 ---@return table[]
 function NegotiationService:listForDealer(dealerId, statuses, viewerIdentifier)
     local list = {}
+    local viewer = viewerIdentifier and self.employees:find(dealerId, viewerIdentifier) or nil
     for _, negotiation in ipairs(self.negotiations.listForDealer(dealerId, statuses, 100)) do
         local view = self:decorate(negotiation, viewerIdentifier)
         local side = view.mySide
         view.canAct = side == 'dealer' and NegotiationRules.canAct(negotiation, 'dealer')
         view.awaitingMe = side == 'dealer' and negotiation.lastActorSide ~= 'dealer' and Rules.isOpenNegotiation(negotiation.status) and negotiation.status ~= 'pending_signature'
+        view.canApprove = side == 'dealer' and self:canApprove(negotiation, viewer)
         list[#list + 1] = view
     end
     return list
@@ -898,10 +911,6 @@ function NegotiationService:get(src, negotiationId)
     view.canCounter = view.canAct
     view.canReject = view.canAct
     view.canCancel = side ~= nil and Rules.isOpenNegotiation(negotiation.status) and negotiation.status ~= 'pending_signature'
-    view.canApprove = false
-    if side == 'dealer' and employee and negotiation.approval and negotiation.approval.required and not negotiation.approval.approved then
-        local permission = negotiation.type == 'dealer_purchase' and 'approve_purchases' or 'approve_discounts'
-        view.canApprove = Rules.dealerCan(employee.role, permission, employee.permissions)
-    end
+    view.canApprove = side == 'dealer' and self:canApprove(negotiation, employee)
     return { success = true, data = view }
 end
