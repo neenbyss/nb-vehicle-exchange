@@ -32,7 +32,7 @@ function AdminService:overview()
         elseif dealer.status == 'draft' then counts.draft = counts.draft + 1
         elseif dealer.status == 'disabled' then counts.disabled = counts.disabled + 1 end
     end
-    local contractsTotal = select(2, self.contractSvc.search({ limit = 1 }))
+    local contractsTotal = select(2, self.contractSvc:search({ limit = 1 }))
     local vehiclesTotal = select(2, self.vehicleRepo.list({ limit = 1 }))
     local failed = self.operationRepo.listByStatus({ 'failed', 'started' }, 50)
     return {
@@ -69,9 +69,9 @@ function AdminService:globalSearch(query)
         results.vehicles[i] = decorated
     end
 
-    local contracts = self.contractSvc.search({ number = term, limit = 10 })
-    local byPlate = self.contractSvc.search({ plate = term, limit = 10 })
-    local byPlayer = self.contractSvc.search({ player = term, limit = 10 })
+    local contracts = self.contractSvc:search({ number = term, limit = 10 })
+    local byPlate = self.contractSvc:search({ plate = term, limit = 10 })
+    local byPlayer = self.contractSvc:search({ player = term, limit = 10 })
     local contractSeen = {}
     for _, list in ipairs({ contracts, byPlate, byPlayer }) do
         for _, contract in ipairs(list) do
@@ -89,7 +89,7 @@ function AdminService:globalSearch(query)
         end
     end
     for _, dealer in ipairs(self.dealerSvc:adminList()) do
-        for _, employee in ipairs(self.employeeSvc.list(dealer.id)) do
+        for _, employee in ipairs(self.employeeSvc:list(dealer.id)) do
             if employee.name:lower():find(lower, 1, true) or employee.identifier:lower():find(lower, 1, true) then
                 results.employees[#results.employees + 1] = {
                     id = employee.id, dealerId = dealer.id, dealerName = dealer.name, name = employee.name,
@@ -98,7 +98,7 @@ function AdminService:globalSearch(query)
             end
         end
     end
-    local items = self.inventorySvc.list({ search = term, limit = 10 })
+    local items = self.inventoryRepo.list({ search = term, limit = 10 })
     for _, item in ipairs(items) do
         results.inventory[#results.inventory + 1] = {
             id = item.id, dealerId = item.dealerId, vehicleId = item.vehicleId, status = item.status,
@@ -133,7 +133,7 @@ function AdminService:vehicleDetail(vehicleId)
     decorated.plates = self.vehicleRepo.platesFor(vehicleId)
     decorated.transfers = self.vehicleRepo.countTransfers(vehicleId)
     decorated.listing = self.inventoryRepo.getActiveByVehicle(vehicleId)
-    decorated.contracts = self.contractSvc.search({ plate = vehicle.plate, limit = 20 })
+    decorated.contracts = self.contractSvc:search({ plate = vehicle.plate, limit = 20 })
     return decorated
 end
 
@@ -165,5 +165,5 @@ end
 
 ---@return table[] audit entries, number total
 function AdminService:auditList(filters)
-    return self.auditSvc.list(filters)
+    return self.auditSvc:list(filters)
 end

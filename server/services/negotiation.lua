@@ -578,7 +578,7 @@ function NegotiationService:finalizeAgreement(negotiation, actor, side)
     end
     local fresh = self.negotiations.get(negotiation.id)
     if fresh.contractId then
-        local existing = self.contracts.get(fresh.contractId)
+        local existing = self.contracts:get(fresh.contractId)
         if existing and existing.status == 'pending_signature' then return existing, nil end
     end
     local contract, err = self.contracts:createForNegotiation(fresh)
