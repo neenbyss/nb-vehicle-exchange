@@ -62,7 +62,7 @@ RpcRouter.operation('contractItemUse', {
         if contract.status ~= 'pending_signature' then return { success = false, error = 'contract_closed' } end
 
         -- Sign the contract (same flow as digital signing).
-        local result = ContractService:sign(src, contractId)
+        local result = App.contract:sign(src, contractId)
 
         -- Remove the physical contract item after successful signing.
         -- The item is consumed even if the transfer is pending.
@@ -111,7 +111,7 @@ RpcRouter.operation('contractItemCancel', {
 
         -- Expire the contract if still pending.
         if contract.status == 'pending_signature' then
-            ContractService:expire(contractId)
+            App.contract:expire(contractId)
         end
 
         return { success = true }

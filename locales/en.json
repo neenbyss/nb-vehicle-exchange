@@ -1057,6 +1057,9 @@
     "no_item": "You do not have a contract item to use.",
     "invalid_item": "The contract item is invalid.",
     "not_seller": "Only the seller can generate a physical contract.",
-    "contract_exists": "A contract already exists for this negotiation."
+    "contract_exists": "A contract already exists for this negotiation.",
+    "invalid_buyer": "The buyer is not valid.",
+    "item_give_failed": "The contract item could not be delivered.",
+    "negotiation_not_accepted": "The negotiation has not been accepted yet."
   }
 }

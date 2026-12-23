@@ -410,8 +410,7 @@ local steps = {
         name = 'physical_contracts',
         up = {
             addColumn('nb_vehicle_exchange_contracts', 'physical_contract_id',
-                [[ALTER TABLE `nb_vehicle_exchange_contracts` ADD COLUMN `physical_contract_id` INT UNSIGNED NULL AFTER `expires_at`]],
-            ),
+                [[ALTER TABLE `nb_vehicle_exchange_contracts` ADD COLUMN `physical_contract_id` INT UNSIGNED NULL AFTER `expires_at`]]),
         },
     },
 }

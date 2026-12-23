@@ -1057,6 +1057,9 @@
     "no_item": "No tienes un contrato físico para usar.",
     "invalid_item": "El contrato físico no es válido.",
     "not_seller": "Solo el vendedor puede generar un contrato físico.",
-    "contract_exists": "Ya existe un contrato para esta negociación."
+    "contract_exists": "Ya existe un contrato para esta negociación.",
+    "invalid_buyer": "El comprador no es válido.",
+    "item_give_failed": "No se pudo entregar el contrato físico.",
+    "negotiation_not_accepted": "La negociación aún no ha sido aceptada."
   }
 }

@@ -1,6 +1,8 @@
 -- custom/inventory/server/ox.lua -- ox_inventory adapter for contract items.
 -- Registers the 'nb_contract' item definition so ox_inventory recognizes it.
 -- When a player uses the item ox_inventory fires 'ox_inventory:usedItem' which we catch.
+Inventory = Inventory or {}
+
 if Integrations.inventory ~= 'ox' then return end
 
 ---Contract item name used in ox_inventory.
@@ -39,7 +41,7 @@ function Inventory.generateContractItem(src, negotiationId)
     end
 
     -- Create the contract record first.
-    local contract, err = ContractService:createForNegotiation(negotiation)
+    local contract, err = App.contract:createForNegotiation(negotiation)
     if not contract then return { success = false, error = err or 'contract_create_failed' } end
 
     -- Build a unique id that also serves as the DB key.
