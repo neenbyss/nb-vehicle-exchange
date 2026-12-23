@@ -30,50 +30,46 @@ function InteractionModule.offerToNearest()
     NUI.open('player', { screen = 'sell', targetSrc = serverId, targetName = GetPlayerName(player), distance = distance })
 end
 
-function InteractionModule.start()
-    local handled = {}
-    local function registerDealer(dealer)
-        local attention = dealer.attention
-        if not attention then return end
-        local targetId = ('dealer_attention:%d'):format(dealer.id)
-        if handled[targetId] then return end
-        handled[targetId] = true
-        Target.addBoxZone(targetId, {
-            coords = vec3(attention.x + 0.0, attention.y + 0.0, attention.z + 0.0),
-            size = vec3(2.5, 2.5, 2.5),
-        }, {
-            {
-                name = ('%s_open'):format(targetId),
-                label = L('target.open_dealer', { dealer = dealer.name }),
-                icon = 'fa-solid fa-store',
-                distance = Config.Transfer.dealerDistance or 4.0,
-                onSelect = function()
-                    NUI.open('player', { screen = 'catalog', dealerId = dealer.id })
-                end,
-            },
-            {
-                name = ('%s_attention'):format(targetId),
-                label = L('target.request_attention'),
-                icon = 'fa-solid fa-bell',
-                distance = Config.Transfer.dealerDistance or 4.0,
-                onSelect = function()
-                    TriggerServerEvent('nb-vehicle-exchange:server:requestAttention', dealer.id)
-                end,
-            },
-        })
-    end
+local attentionZones = {}
 
-    local function refresh()
-        local result = Rpc.request('getExhibition', {}, 5000)
-        if result and result.success and result.data then
-            for _, dealer in ipairs(result.data.dealers or {}) do registerDealer(dealer) end
+---Replaces the attention points with the current published dealerships, so moved or disabled ones disappear.
+---@param dealers table[] entries of the getExhibition response
+function InteractionModule.apply(dealers)
+    for _, zoneId in ipairs(attentionZones) do Target.remove(zoneId) end
+    attentionZones = {}
+    for _, dealer in ipairs(dealers) do
+        local attention = dealer.attention
+        if attention then
+            local zoneId = ('dealer_attention:%d'):format(dealer.id)
+            Target.addBoxZone(zoneId, {
+                coords = vec3(attention.x + 0.0, attention.y + 0.0, attention.z + 0.0),
+                size = vec3(2.5, 2.5, 2.5),
+            }, {
+                {
+                    name = ('%s_open'):format(zoneId),
+                    label = L('target.open_dealer', { dealer = dealer.name }),
+                    icon = 'fa-solid fa-store',
+                    distance = Config.Transfer.dealerDistance or 4.0,
+                    onSelect = function()
+                        NUI.open('player', { screen = 'catalog', dealerId = dealer.id })
+                    end,
+                },
+                {
+                    name = ('%s_attention'):format(zoneId),
+                    label = L('target.request_attention'),
+                    icon = 'fa-solid fa-bell',
+                    distance = Config.Transfer.dealerDistance or 4.0,
+                    onSelect = function()
+                        TriggerServerEvent('nb-vehicle-exchange:server:requestAttention', dealer.id)
+                    end,
+                },
+            })
+            attentionZones[#attentionZones + 1] = zoneId
         end
     end
+end
 
-    refresh()
-    RegisterNetEvent(('nb-vehicle-exchange:client:exhibitionChanged'), refresh)
-    AddEventHandler(('nb-vehicle-exchange:client:playerLoaded'), refresh)
-
+function InteractionModule.start()
     Lifecycle.OnCleanup(function()
         Target.removeAll()
     end)

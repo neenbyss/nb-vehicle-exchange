@@ -1426,3 +1426,13 @@ button.vx-chip:hover:not(:disabled) {
     text-align: left;
   }
 }
+
+.ns-root[data-placing] .ns-overlay {
+  background: transparent;
+}
+.ns-root[data-placing] .ns-device {
+  visibility: hidden;
+}
+.ns-root[data-placing] .vx-placement {
+  visibility: visible;
+}

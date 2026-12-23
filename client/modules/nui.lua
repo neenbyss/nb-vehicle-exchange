@@ -179,8 +179,7 @@ NUI.register('placementStart', function(data)
     if type(model) ~= 'string' or model == '' then
         return { success = false, error = 'invalid_payload' }
     end
-    CreatorModule.startPlacement(model)
-    return { success = true }
+    return CreatorModule.startPlacement(model)
 end)
 
 NUI.register('placementCancel', function()
@@ -192,7 +191,7 @@ end)
 local originalClose = NUI.close
 function NUI.close()
     if CreatorModule and CreatorModule.isPlacing and CreatorModule.isPlacing() then
-        CreatorModule.cancelPlacement(true)
+        CreatorModule.cancelPlacement()
     end
     return originalClose()
 end

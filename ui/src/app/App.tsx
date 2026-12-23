@@ -4,9 +4,6 @@ import { Tablet } from '@/components/Tablet';
 import { t } from '@/services/i18n';
 import { inGame } from '@/services/transport';
 import { applyLocale, clearMessage, closeSession, closeTop, initialize, openView, session } from '@/stores/session';
-import { player } from '@/stores/player';
-import { dealer } from '@/stores/dealer';
-import { admin } from '@/stores/admin';
 import { creator, onPlacementResult } from '@/stores/creator';
 import { contractSign, openSign } from '@/stores/contractSign';
 import type { OpenContext, View } from '@/types/api';
@@ -72,10 +69,7 @@ export function App() {
   const message = session.use((s) => s.message);
   const tone = session.use((s) => s.messageTone);
   session.use((s) => s.localeVersion);
-  const vehicleCount = player.use((s) => s.snapshot?.vehicles.length ?? 0);
-  const dealerReady = dealer.use((s) => s.snapshot !== null);
-  const adminReady = admin.use((s) => s.snapshot !== null);
-  const creatorReady = creator.use((s) => s.data !== null);
+  const placing = creator.use((s) => s.placing);
 
   useEffect(() => {
     window.addEventListener('message', receive);
@@ -121,11 +115,9 @@ export function App() {
   }
 
   const Page = pages[view] || pages.player;
-  const ready = view === 'player' ? vehicleCount >= 0 : view === 'dealer' ? dealerReady || true : view === 'admin' ? adminReady || true : creatorReady || true;
-  void ready;
-
+  // Visual placement happens in the world, so the device hides and only the key hints stay on screen.
   return (
-    <div className="ns-root" style={themeVars(config.brand.colors)}>
+    <div className="ns-root" style={themeVars(config.brand.colors)} data-placing={(view === 'creator' && placing) || undefined}>
       <Tablet name={config.brand.name} onClose={closeTop}>
         <Page config={config} />
         {message && (

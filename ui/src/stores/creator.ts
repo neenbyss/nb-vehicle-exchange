@@ -190,12 +190,14 @@ export function addSlotManual(coords: { x: number; y: number; z: number; heading
 }
 
 export async function startPlacement(model: string): Promise<void> {
-  creator.set({ placementError: '' });
+  if (creator.get().placing) return;
+  // Set before asking: the model can take seconds to load and a second click must not start another placement.
+  creator.set({ placing: true, placementError: '' });
   try {
     await request('placementStart', { model });
-    creator.set({ placing: true });
   } catch (error) {
-    creator.set({ placing: false, placementError: (error as Error).message || 'unknown' });
+    const code = (error as Error).message || 'unknown';
+    creator.set({ placing: false, placementError: code === 'placement_cancelled' ? '' : code });
   }
 }
 

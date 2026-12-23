@@ -10,7 +10,7 @@ NUI.initHandshake(function()
 end)
 
 CreateThread(function()
-    ExhibitionModule.start()
     InteractionModule.start()
     CreatorModule.start()
+    ExhibitionModule.start()
 end)

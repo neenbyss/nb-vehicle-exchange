@@ -961,6 +961,7 @@
     "invalid_color": "The color is not valid. Use the #rrggbb format.",
     "invalid_logo": "The logo address must start with https://.",
     "invalid_model": "The vehicle model is not valid.",
+    "placement_cancelled": "Placement was cancelled.",
     "invalid_role": "That role is not valid.",
     "invalid_rule": "The commission rule is not valid.",
     "invalid_commission": "The commission is not valid.",
