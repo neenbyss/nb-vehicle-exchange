@@ -55,6 +55,35 @@ function AutoSaleService:completeInstant(src, dealer, negotiationId, signatures,
     return result
 end
 
+---What an instant purchase of this listing charges, and from which account. The buy operation and the
+---vehicle sheet both use it, so the confirmation button shows the amount that will be taken.
+---@param item table inventory row
+---@param settings table normalized dealership settings
+---@return number price, 'bank'|'cash' method
+function AutoSaleService:quoteSale(item, settings)
+    local autoSale = settings.autoSale or {}
+    local method = type(autoSale.paymentMethods) == 'table' and autoSale.paymentMethods[1] or 'bank'
+    if method ~= 'cash' then method = 'bank' end
+
+    local price = item.listedPrice
+    local discount = Rules.clamp(tonumber(autoSale.discountPercent) or 0, 0, 100)
+    local consignment = item.source == 'consignment' and item.consignment or nil
+    if discount > 0 then
+        local allowed = true
+        if consignment then
+            allowed = consignment.allowDiscount == true and discount <= (tonumber(consignment.discountMaxPercent) or 0)
+        end
+        if allowed then
+            price = Rules.round(price * (1 - discount / 100))
+            if consignment and consignment.minPrice and price < consignment.minPrice then
+                price = consignment.minPrice
+            end
+            if price < item.minPrice then price = item.minPrice end
+        end
+    end
+    return price, method
+end
+
 ---@param src number
 ---@param dealerId number
 ---@param inventoryId number
@@ -94,25 +123,7 @@ function AutoSaleService:buy(src, dealerId, inventoryId)
         if owned >= maxOwned then return { success = false, error = 'vehicle_limit' } end
     end
 
-    local method = type(autoSale.paymentMethods) == 'table' and autoSale.paymentMethods[1] or 'bank'
-    if method ~= 'cash' then method = 'bank' end
-
-    local price = item.listedPrice
-    local discount = Rules.clamp(tonumber(autoSale.discountPercent) or 0, 0, 100)
-    local consignment = item.source == 'consignment' and item.consignment or nil
-    if discount > 0 then
-        local allowed = true
-        if consignment then
-            allowed = consignment.allowDiscount == true and discount <= (tonumber(consignment.discountMaxPercent) or 0)
-        end
-        if allowed then
-            price = Rules.round(price * (1 - discount / 100))
-            if consignment and consignment.minPrice and price < consignment.minPrice then
-                price = consignment.minPrice
-            end
-            if price < item.minPrice then price = item.minPrice end
-        end
-    end
+    local price, method = self:quoteSale(item, settings)
     if price < settings.minSalePrice or price > settings.maxSalePrice then return { success = false, error = 'invalid_amount' } end
 
     local negotiationId = self.negotiationRepo.create({

@@ -306,7 +306,9 @@ RpcRouter.operation('getDealerCatalogItem', {
         if not dealer or dealer.status ~= 'published' then return { success = false, error = 'dealer_unavailable' } end
         local vehicle = App.catalog:decorateVehicle(item.vehicle)
         local settings = DealerRules.settings(dealer.settings)
+        local autoPrice, autoMethod = App.autoSale:quoteSale(item, settings)
         return { success = true, data = {
+            autoSalePrice = autoPrice, autoSaleMethod = autoMethod,
             id = item.id, dealerId = item.dealerId, status = item.status, source = item.source,
             listedPrice = item.listedPrice, ageDays = math.floor(math.max(0, os.time() - item.createdAt) / 86400),
             dealer = { id = dealer.id, name = dealer.name, description = dealer.description, logo = dealer.logo, accent = dealer.accent, location = dealer.location, attention = dealer.attention },
