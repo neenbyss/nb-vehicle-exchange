@@ -313,8 +313,11 @@ function ContractService:getForViewer(src, contractId)
     if not isAdmin and not participant and not isStaff then return { success = false, error = 'forbidden' } end
     local includeCommission = isAdmin or (employee ~= nil and Rules.dealerCan(employee.role, 'view_finance', employee.permissions))
     local view = self:view(contract, includeCommission)
-    view.myRole = self:roleForIdentifier(contract, identifier)
-    view.canSign = contract.status == 'pending_signature' and view.myRole ~= nil and not self:dealClosed(contract)
+    -- Same rule that sign() enforces, so staff are offered the dealership signature they are allowed to give.
+    view.myRole = self:roleFor(src, contract)
+    local dealerAlreadySigned = view.myRole == 'dealer' and ContractRules.signatures(contract).dealer ~= nil
+    view.canSign = contract.status == 'pending_signature' and view.myRole ~= nil and not dealerAlreadySigned
+        and not self:dealClosed(contract)
     view.corrections = isAdmin and self.contracts.corrections(contract.id) or nil
     return { success = true, data = view }
 end

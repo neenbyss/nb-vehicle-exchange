@@ -375,3 +375,27 @@ test('business panel: the manager can approve from the dealership list, the cler
     `);
   });
 });
+
+test('contracts: dealership staff are offered the business signature, once', async () => {
+  await withService((run) => {
+    run(`
+      App.contracts.employees.getByDealerIdentifier = function(_, dealerId, identifier) return App.employees:find(dealerId, identifier) end
+      local id = ContractRepo.create({
+        type = 'dealer_purchase', status = 'pending_signature', version = 1, dealerId = 7,
+        sellerIdentifier = 'char:seller', sellerName = 'Seller', price = 1000, signatures = {}, content = {}, conditions = {},
+      })
+      local function view(src) return App.contracts:getForViewer(src, id).data end
+
+      local manager = view(4)
+      assertEq(manager.myRole, 'dealer', 'staff sign for the business')
+      assertEq(manager.canSign, true, 'and are offered the button')
+      assertEq(view(5).canSign, false, 'a position that cannot buy is not')
+      assertEq(view(1).myRole, 'seller', 'the customer keeps their own role')
+
+      ContractRepo.update(id, { signatures = { dealer = { identifier = 'char:manager', name = 'Manager', signedAt = 1 } } })
+      assertEq(view(4).canSign, false, 'the business signs once')
+      assertEq(view(1).canSign, true, 'the customer can still sign')
+    `);
+  });
+});
+
