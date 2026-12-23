@@ -6,6 +6,12 @@
 ContractItemService = {}
 ContractItemService.__index = ContractItemService
 
+-- Every step is logged: failures always (warn), the rest only with Config.Debug.
+local function trace(step, fields)
+    if not Config.Debug then return end
+    lib.print.info(('[contract-item] %s %s'):format(step, json.encode(fields or {})))
+end
+
 function ContractItemService.new(deps)
     local self = setmetatable({
         contracts = deps.contracts,
@@ -13,13 +19,8 @@ function ContractItemService.new(deps)
     }, ContractItemService)
     -- The adapter calls back here when the player uses the item.
     Inventory.onUse = function(src, slot, metadata) self:onUsed(src, slot, metadata) end
+    trace('ready', { inventory = Inventory.name, available = Inventory.available })
     return self
-end
-
--- Every step is logged: failures always (warn), the rest only with Config.Debug.
-local function trace(step, fields)
-    if not Config.Debug then return end
-    lib.print.info(('[contract-item] %s %s'):format(step, json.encode(fields or {})))
 end
 
 local function failure(step, fields, code)

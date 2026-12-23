@@ -72,6 +72,7 @@ end
 -- For a player inventory the id is the server id.
 AddEventHandler('ox_inventory:usedItem', function(inventoryId, itemName, slot, metadata)
     if itemName ~= Inventory.item then return end
+    if Config.Debug then lib.print.info(('[contract-item] ox_inventory:usedItem inv=%s slot=%s'):format(tostring(inventoryId), tostring(slot))) end
     if type(Inventory.onUse) ~= 'function' then return end
     Inventory.onUse(tonumber(inventoryId) or 0, slot, type(metadata) == 'table' and metadata or {})
 end)

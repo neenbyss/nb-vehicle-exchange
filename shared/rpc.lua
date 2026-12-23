@@ -69,5 +69,9 @@ end
 ---@param timeoutMs? number default 5000
 ---@return table envelope { success, data?, error? }
 function Rpc.request(operation, payload, timeoutMs)
-    return Rpc.await('request', { operation = operation, payload = payload }, timeoutMs)
+    local traced = Config.Debug and type(operation) == 'string' and operation:find('ontract', 1, true) ~= nil
+    if traced then print(('[nb-vehicle-exchange] rpc -> %s %s'):format(operation, json.encode(payload or {}))) end
+    local response = Rpc.await('request', { operation = operation, payload = payload }, timeoutMs)
+    if traced then print(('[nb-vehicle-exchange] rpc <- %s %s'):format(operation, json.encode(response))) end
+    return response
 end

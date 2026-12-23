@@ -21,7 +21,7 @@ function RpcRouter.operation(name, op)
     operations[name] = op
 end
 
-local function dispatch(src, request)
+local function run(src, request)
     if type(request) ~= 'table' or type(request.operation) ~= 'string' then
         return { success = false, error = 'invalid_request' }
     end
@@ -56,6 +56,18 @@ local function dispatch(src, request)
         return { success = false, error = 'unknown' }
     end
     return result
+end
+
+-- With Config.Debug every contract operation is traced, including rejections that happen before the handler
+-- (schema, rate limit, permission), which are otherwise silent.
+local function dispatch(src, request)
+    local response = run(src, request)
+    local name = type(request) == 'table' and request.operation or nil
+    if Config.Debug and type(name) == 'string' and name:find('ontract', 1, true) then
+        lib.print.info(('[rpc] %s src=%s payload=%s -> %s'):format(name, tostring(src),
+            json.encode(request.payload or {}), response.success and 'ok' or ('FAILED ' .. tostring(response.error))))
+    end
+    return response
 end
 
 Rpc.register('request', dispatch, { rateLimit = { maxRequests = 20, windowMs = 1000 } })
