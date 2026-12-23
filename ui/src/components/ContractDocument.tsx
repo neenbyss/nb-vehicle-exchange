@@ -12,10 +12,12 @@ const ROLE_KEYS: Record<string, string> = {
 interface ContractDocumentProps {
   contract: Contract;
   showCommission?: boolean;
+  /** Character and record identifiers, for administration only. */
+  showInternal?: boolean;
 }
 
 /** Document presentation of a contract: parties, vehicle, price, conditions and confirmations. */
-export function ContractDocument({ contract, showCommission }: ContractDocumentProps) {
+export function ContractDocument({ contract, showCommission, showInternal }: ContractDocumentProps) {
   const content = contract.content || {};
   const vehicle = content.vehicle || {};
   const dealer = content.dealer || (contract.dealerName ? { id: contract.dealerId || 0, name: contract.dealerName } : undefined);
@@ -57,14 +59,14 @@ export function ContractDocument({ contract, showCommission }: ContractDocumentP
           <h4>{t('contract.party.seller')}</h4>
           <p>
             {seller?.name || contract.sellerName || dealer?.name || '—'}
-            {seller?.identifier && <small>{seller.identifier}</small>}
+            {showInternal && seller?.identifier && <small>{seller.identifier}</small>}
           </p>
         </div>
         <div className="vx-doc-block">
           <h4>{t('contract.party.buyer')}</h4>
           <p>
             {buyer?.name || contract.buyerName || dealer?.name || '—'}
-            {buyer?.identifier && <small>{buyer.identifier}</small>}
+            {showInternal && buyer?.identifier && <small>{buyer.identifier}</small>}
           </p>
         </div>
         {dealer && (
@@ -72,7 +74,7 @@ export function ContractDocument({ contract, showCommission }: ContractDocumentP
             <h4>{t('contract.party.dealer')}</h4>
             <p>
               {dealer.name}
-              {dealer.society && <small>{dealer.society}</small>}
+              {showInternal && dealer.society && <small>{dealer.society}</small>}
             </p>
           </div>
         )}
@@ -81,7 +83,7 @@ export function ContractDocument({ contract, showCommission }: ContractDocumentP
             <h4>{t('contract.party.employee')}</h4>
             <p>
               {contract.employeeName}
-              <small>{contract.employeeIdentifier}</small>
+              {showInternal && <small>{contract.employeeIdentifier}</small>}
             </p>
           </div>
         )}
@@ -91,7 +93,7 @@ export function ContractDocument({ contract, showCommission }: ContractDocumentP
             {vehicle.modelLabel || contract.modelLabel || contract.model}
             <small>
               {t('contract.field.plate')}: {vehicle.plate || contract.plate}
-              {vehicle.id || contract.vehicleId ? ` · ${t('contract.field.vehicle_id')}: ${vehicle.id || contract.vehicleId}` : ''}
+              {showInternal && (vehicle.id || contract.vehicleId) ? ` · ${t('contract.field.vehicle_id')}: ${vehicle.id || contract.vehicleId}` : ''}
             </small>
           </p>
         </div>

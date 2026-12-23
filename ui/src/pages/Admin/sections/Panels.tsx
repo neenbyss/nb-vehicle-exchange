@@ -153,7 +153,7 @@ export function AdminVehicles({ onOpen }: { onOpen: (vehicleId: number) => void 
       </div>
 
       <div className="ns-toolbar">
-        <input className="ns-input ns-search" type="search" placeholder={t('admin.vehicles_search')} defaultValue={search} onKeyDown={(event) => { if (event.key === 'Enter') void loadAdminVehicles((event.target as HTMLInputElement).value); }} aria-label={t('admin.vehicles_search')} />
+        <input className="ns-input ns-search vx-search-wide" type="search" placeholder={t('admin.vehicles_search')} defaultValue={search} onKeyDown={(event) => { if (event.key === 'Enter') void loadAdminVehicles((event.target as HTMLInputElement).value); }} aria-label={t('admin.vehicles_search')} />
         <span className="ns-meta">{t('admin.vehicles_count', { count: total })}</span>
       </div>
 
@@ -399,7 +399,7 @@ export function AdminContractDetail({ onBack }: { onBack: () => void }) {
   return (
     <div className="vx-page">
       <div className="vx-inline"><button className="ns-button ns-button-sm ns-button-ghost" onClick={onBack}><ArrowLeft className="ns-icon" /> {t('ui.back')}</button></div>
-      <ContractDocument contract={contract} showCommission />
+      <ContractDocument contract={contract} showCommission showInternal />
 
       <div className="ns-panel ns-stack-sm">
         <div className="ns-panel-head"><h3>{t('admin.correct_contract_title')}</h3><span className="ns-meta">{t('admin.correct_contract_hint')}</span></div>
@@ -471,6 +471,9 @@ export function AdminAudit() {
   );
 }
 
+// Mirrors TransferService.needsManualReview: the server refuses to retry these.
+const MANUAL_REVIEW_ERRORS = ['reversal_failed', 'money_unverified', 'recovered_not_charged'];
+
 export function AdminOperations() {
   const operations = admin.use((s) => s.operations);
   const busy = admin.use((s) => s.busy);
@@ -501,15 +504,17 @@ export function AdminOperations() {
                 {operations.map((operation) => (
                   <tr key={operation.id}>
                     <td><strong>{operation.key}</strong></td>
-                    <td>{operation.type}</td>
+                    <td>{t(`admin.operation_type.${operation.type}`)}</td>
                     <td><StatusTag domain="operation" status={operation.status} /></td>
-                    <td>{operation.step}</td>
-                    <td>{operation.error || '—'}</td>
+                    <td>{t(`admin.operation_step.${operation.step}`)}</td>
+                    <td>{operation.error ? t(`errors.${operation.error}`) : '—'}</td>
                     <td>{dateTime(operation.updatedAt)}</td>
                     <td className="ns-num">
-                      {operation.status !== 'committed' && (
+                      {operation.step === 'money' && MANUAL_REVIEW_ERRORS.includes(operation.error ?? '') ? (
+                        <span className="ns-meta" title={t('admin.manual_review_hint')}>{t('admin.manual_review')}</span>
+                      ) : operation.status === 'failed' || operation.status === 'started' ? (
                         <button className="ns-button ns-button-sm" disabled={busy} onClick={() => void retryOperation(operation.key)}>{t('admin.retry')}</button>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 ))}

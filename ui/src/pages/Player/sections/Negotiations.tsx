@@ -4,60 +4,37 @@ import { t } from '@/services/i18n';
 import { dateTime, money } from '@/lib/format';
 import { EmptyState, StatusTag } from '@/components/Primitives';
 import { VehicleImage } from '@/components/VehicleImage';
-import { ContractRow, NegotiationRow } from '@/pages/Player/sections/Home';
-import type { Contract, Negotiation } from '@/types/api';
+import { NegotiationRow } from '@/pages/Player/sections/Home';
+import type { Negotiation } from '@/types/api';
 import { generateContractItem } from '@/stores/contractSign';
 
-type Filter = 'awaiting' | 'received' | 'sent' | 'active' | 'finished';
+/** Each deal is in exactly one tab: your turn, still running, or closed. */
+type Filter = 'awaiting' | 'active' | 'finished';
 
 interface NegotiationsProps {
   negotiations: Negotiation[];
-  contracts: Contract[];
   onOpen: (id: number) => void;
-  onOpenContract: (id: number) => void;
 }
 
 const OPEN = ['pending', 'negotiating', 'price_agreed', 'pending_signature'];
 
-export function Negotiations({ negotiations, contracts, onOpen, onOpenContract }: NegotiationsProps) {
-  const [filter, setFilter] = useState<Filter>('awaiting');
+export function Negotiations({ negotiations, onOpen }: NegotiationsProps) {
   const groups = useMemo(() => {
-    const finished = (item: Negotiation) => !OPEN.includes(item.status);
-    const received = (item: Negotiation) => !finished(item) && item.mySide !== 'seller' && item.lastActorSide !== item.mySide;
-    const sent = (item: Negotiation) => !finished(item) && item.mySide === 'seller';
+    const open = (item: Negotiation) => OPEN.includes(item.status);
     return {
       awaiting: negotiations.filter((item) => item.awaitingMe),
-      received: negotiations.filter(received),
-      sent: negotiations.filter(sent),
-      active: negotiations.filter((item) => !finished(item)),
-      finished: negotiations.filter(finished),
+      active: negotiations.filter((item) => open(item) && !item.awaitingMe),
+      finished: negotiations.filter((item) => !open(item)),
     } as Record<Filter, Negotiation[]>;
   }, [negotiations]);
-
-  const pendingContracts = contracts.filter((item) => item.status === 'pending_signature');
+  const [filter, setFilter] = useState<Filter>(groups.awaiting.length === 0 && groups.active.length > 0 ? 'active' : 'awaiting');
   const list = groups[filter];
 
   return (
     <div className="vx-page">
-      {pendingContracts.length > 0 && (
-        <div className="vx-banner">
-          <div>
-            <strong>{t('negotiation.pending_contracts_title', { count: pendingContracts.length })}</strong>
-            <span>{t('negotiation.pending_contracts_hint')}</span>
-          </div>
-          <div className="ns-actions">
-            {pendingContracts.slice(0, 2).map((contract) => (
-              <button key={contract.id} className="ns-button ns-button-primary" onClick={() => onOpenContract(contract.id)}>
-                <FileSignature className="ns-icon" /> {contract.number}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className="ns-toolbar">
         <div className="vx-tabs" role="tablist">
-          {(['awaiting', 'received', 'sent', 'active', 'finished'] as Filter[]).map((key) => (
+          {(['awaiting', 'active', 'finished'] as Filter[]).map((key) => (
             <button key={key} role="tab" className="vx-tab" aria-selected={filter === key} onClick={() => setFilter(key)}>
               {t(`negotiation.tab.${key}`)} ({groups[key].length})
             </button>
@@ -134,8 +111,12 @@ export function NegotiationDetail({ negotiation, busy, onBack, onCounter, onAcce
               </div>
             </div>
             <dl className="vx-facts">
-              <div className="vx-fact"><dt>{t('negotiation.initial_price')}</dt><dd>{money(negotiation.initialPrice)}</dd></div>
-              <div className="vx-fact"><dt>{t('negotiation.current_price')}</dt><dd className="vx-amount">{money(negotiation.currentPrice)}</dd></div>
+              {negotiation.type !== 'consignment_cancel' && (
+                <>
+                  <div className="vx-fact"><dt>{t('negotiation.initial_price')}</dt><dd>{money(negotiation.initialPrice)}</dd></div>
+                  <div className="vx-fact"><dt>{t('negotiation.current_price')}</dt><dd className="vx-amount">{money(negotiation.currentPrice)}</dd></div>
+                </>
+              )}
               <div className="vx-fact"><dt>{t('negotiation.expires')}</dt><dd>{negotiation.expiresAt ? dateTime(negotiation.expiresAt) : '—'}</dd></div>
               <div className="vx-fact"><dt>{t('negotiation.your_side')}</dt><dd>{negotiation.mySide ? t(`negotiation.side.${negotiation.mySide}`) : '—'}</dd></div>
             </dl>
@@ -195,7 +176,7 @@ export function NegotiationDetail({ negotiation, busy, onBack, onCounter, onAcce
                   <Check className="ns-icon" /> {t('negotiation.accept', { price: money(negotiation.currentPrice) })}
                 </button>
               )}
-              {negotiation.canCounter && (
+              {negotiation.canCounter && negotiation.type !== 'consignment_cancel' && (
                 <div className="ns-stack-sm">
                   <label className="ns-field">
                     {t('negotiation.counter_label')}
@@ -235,15 +216,6 @@ export function NegotiationDetail({ negotiation, busy, onBack, onCounter, onAcce
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-export function NegotiationContracts({ contracts, onOpen }: { contracts: Contract[]; onOpen: (id: number) => void }) {
-  if (contracts.length === 0) return <EmptyState titleKey="player.no_contracts" bodyKey="player.no_contracts_hint" />;
-  return (
-    <div className="ns-stack-sm">
-      {contracts.map((contract) => <ContractRow key={contract.id} contract={contract} onOpen={() => onOpen(contract.id)} />)}
     </div>
   );
 }

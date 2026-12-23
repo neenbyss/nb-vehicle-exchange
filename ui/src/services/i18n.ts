@@ -20,7 +20,9 @@ export function getLocale(): string {
 }
 
 export function t(key: string, params?: Params): string {
-  const text = messages[key];
+  // A count of one uses the `<key>_one` wording when the locale has it.
+  const singular = params && String(params.count) === '1' ? messages[`${key}_one`] : undefined;
+  const text = singular ?? messages[key];
   if (text === undefined) {
     if (!warned.has(key)) {
       warned.add(key);

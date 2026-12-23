@@ -7,6 +7,9 @@ import { VehicleImage } from '@/components/VehicleImage';
 import { dealer, dealerCounter, dealerNegotiationAction, dealerPurchaseOffer, dealerSaleOffer, loadPlayerVehiclesForDealer } from '@/stores/dealer';
 import type { DealerSnapshot, InventoryItem, Negotiation, NearbyPlayer, Vehicle } from '@/types/api';
 
+/** Vehicles coming into the dealership: bought outright, taken on consignment or given back. */
+export const isAcquisition = (type: string) => type !== 'dealer_sale';
+
 interface TradeProps {
   snapshot: DealerSnapshot;
   busy: boolean;
@@ -29,10 +32,10 @@ function NegotiationList({ negotiations, selectedId, onSelect }: { negotiations:
         <button key={item.id} type="button" className="vx-row vx-row-button" aria-pressed={selectedId === item.id} onClick={() => onSelect(item.id)}>
           <span className="vx-row-copy">
             <strong>{item.vehicle?.modelLabel || item.vehicle?.model} · <span className="vx-plate">{item.vehicle?.plate}</span></strong>
-            <span>{item.type === 'dealer_purchase' ? item.sellerName : item.buyerName} · {item.employeeName || t('ui.system')} · {dateTime(item.updatedAt)}</span>
+            <span>{t(`negotiation.type.${item.type}`)} · {item.type === 'dealer_sale' ? item.buyerName : item.sellerName} · {item.employeeName || t('ui.system')} · {dateTime(item.updatedAt)}</span>
           </span>
           <span className="vx-inline-end">
-            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{money(item.currentPrice)}</strong>
+            {item.type !== 'consignment_cancel' && <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{money(item.currentPrice)}</strong>}
             <StatusTag domain="negotiation" status={item.effectiveStatus || item.status} />
           </span>
         </button>
@@ -57,7 +60,9 @@ function NegotiationPanel({ negotiation, busy, amount, note, onAmount, onNote, o
   if (!negotiation) return <div className="ns-panel"><p className="vx-muted">{t('dealer.select_negotiation')}</p></div>;
   const open = ['pending', 'negotiating', 'price_agreed'].includes(negotiation.status);
   const approval = negotiation.approval;
-  const canCounter = open && negotiation.lastActorSide !== 'dealer';
+  const awaitingApproval = approval?.required === true && approval.approved !== true;
+  // Ending a consignment has no price: it is confirmed on its document or rejected.
+  const canCounter = open && negotiation.lastActorSide !== 'dealer' && negotiation.type !== 'consignment_cancel';
   return (
     <div className="ns-panel ns-stack-sm">
       <div className="ns-panel-head">
@@ -75,8 +80,12 @@ function NegotiationPanel({ negotiation, busy, amount, note, onAmount, onNote, o
         </div>
       </div>
       <dl className="vx-facts">
-        <div className="vx-fact"><dt>{t('negotiation.initial_price')}</dt><dd>{money(negotiation.initialPrice)}</dd></div>
-        <div className="vx-fact"><dt>{t('negotiation.current_price')}</dt><dd className="vx-amount">{money(negotiation.currentPrice)}</dd></div>
+        {negotiation.type !== 'consignment_cancel' && (
+          <>
+            <div className="vx-fact"><dt>{t('negotiation.initial_price')}</dt><dd>{money(negotiation.initialPrice)}</dd></div>
+            <div className="vx-fact"><dt>{t('negotiation.current_price')}</dt><dd className="vx-amount">{money(negotiation.currentPrice)}</dd></div>
+          </>
+        )}
         <div className="vx-fact"><dt>{t('dealer.trades_last_actor')}</dt><dd>{negotiation.lastActorSide ? t(`negotiation.side.${negotiation.lastActorSide}`) : '—'}</dd></div>
         <div className="vx-fact"><dt>{t('dealer.trades_employee')}</dt><dd>{negotiation.employeeName || t('ui.system')}</dd></div>
       </dl>
@@ -123,7 +132,7 @@ function NegotiationPanel({ negotiation, busy, amount, note, onAmount, onNote, o
               </button>
             </div>
           )}
-          {canCounter && negotiation.currentPrice > 0 && negotiation.lastActorSide !== 'dealer' && (
+          {canCounter && negotiation.currentPrice > 0 && !awaitingApproval && (
             <button className="ns-button ns-button-primary" disabled={busy} onClick={() => onAction('accept')}>
               <Check className="ns-icon" /> {t('negotiation.accept', { price: money(negotiation.currentPrice) })}
             </button>
@@ -148,7 +157,7 @@ export function Purchases({ snapshot, busy, onOpenContract }: TradeProps) {
   const [loadingVehicles, setLoadingVehicles] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const purchases = snapshot.negotiations.filter((item) => item.type === 'dealer_purchase');
+  const purchases = snapshot.negotiations.filter((item) => isAcquisition(item.type));
   const selected = purchases.find((item) => item.id === state.selectedId);
   const canBuy = snapshot.permissions.buy_vehicles;
 

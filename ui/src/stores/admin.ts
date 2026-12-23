@@ -80,16 +80,25 @@ export function setAdminSection(section: string): void {
   admin.set({ section });
 }
 
+let searchRequest = 0;
+
 export async function runSearch(query: string): Promise<void> {
+  const request = ++searchRequest;
   admin.set({ query });
   if (query.trim().length < 2) {
-    admin.set({ results: null });
+    admin.set({ results: null, searching: false });
     return;
   }
+  admin.set({ searching: true });
   await guarded(async () => {
-    admin.set({ searching: true });
-    const results = await call<AdminSearchResults>('adminSearch', { query });
-    admin.set({ results, searching: false });
+    // Keys typed while another call was in flight queue up here; only the latest text is worth sending.
+    if (request !== searchRequest) return;
+    try {
+      const results = await call<AdminSearchResults>('adminSearch', { query });
+      if (request === searchRequest) admin.set({ results });
+    } finally {
+      if (request === searchRequest) admin.set({ searching: false });
+    }
   });
 }
 

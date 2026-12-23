@@ -51,15 +51,16 @@ export interface ValuationBreakdown {
   dealerFactor: number;
 }
 
+/** Players receive only the appraisal; the formula fields reach dealership staff. */
 export interface Valuation {
   value: number;
-  base: number;
+  base?: number;
   isEstimate: boolean;
   confidence: number;
   limitations: string[];
   suggestedBuy?: number;
   suggestedSell?: number;
-  breakdown: ValuationBreakdown;
+  breakdown?: ValuationBreakdown;
 }
 
 export interface VehicleEvent {
@@ -271,7 +272,8 @@ export interface InventoryItem {
   vehicleId: number;
   status: string;
   source: string;
-  acquisitionPrice: number;
+  /** Absent for positions that neither price nor pay for vehicles. */
+  acquisitionPrice?: number;
   listedPrice: number;
   minPrice: number;
   consignment?: {
@@ -724,6 +726,8 @@ export interface CatalogItem {
   vehicle: Vehicle;
   valuation: Valuation;
   autoSale: boolean;
+  autoSalePrice?: number;
+  autoSaleMethod?: 'bank' | 'cash';
   display: DealerSettings['display'];
   open: boolean;
 }
@@ -774,6 +778,5 @@ export interface AutoBuyQuote {
   dealerName: string;
   estimate: Valuation;
   offer: number;
-  maxPrice: number;
   accepted: boolean;
 }

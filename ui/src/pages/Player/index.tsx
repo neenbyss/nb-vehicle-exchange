@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { t } from '@/services/i18n';
 import { money } from '@/lib/format';
 import { EmptyState, Loading } from '@/components/Primitives';
-import { Shell, type NavItem } from '@/components/Shell';
+import { Shell, type NavItem, type PanelLink } from '@/components/Shell';
 import { session } from '@/stores/session';
 import {
   acceptOffer, approveNegotiation, autoBuyQuote, autoBuyVehicle, buyFromCatalog, cancelNegotiation, counterOffer, createOffer,
   loadPlayerSnapshot, openCatalog, openCatalogItem, openContract, openNegotiation, openVehicle, player, rejectOffer,
-  requestAttention, requestConsignmentEnd, setScreen, signContract, syncVehicles,
+  requestAttention, requestConsignmentEnd, setScreen, signContract, syncVehicles, DEFAULT_CATALOG_FILTERS, type CatalogFilters,
 } from '@/stores/player';
 import { openHelp } from '@/stores/session';
 import { call } from '@/stores/session';
 import type { PageProps } from '@/types/page';
 import type { HistoryData } from '@/types/api';
-import { Home } from '@/pages/Player/sections/Home';
+import { contractsToSign, Home } from '@/pages/Player/sections/Home';
 import { VehicleDetail, Vehicles } from '@/pages/Player/sections/Vehicles';
 import { NegotiationDetail, Negotiations } from '@/pages/Player/sections/Negotiations';
 import { ContractDetail, Contracts } from '@/pages/Player/sections/Contracts';
@@ -24,7 +24,7 @@ import { HistoryView } from '@/pages/Player/sections/History';
 const SCREEN_NAV: Record<string, string> = {
   home: 'home', vehicles: 'vehicles', vehicle: 'vehicles', negotiations: 'negotiations', negotiation: 'negotiations',
   contracts: 'contracts', contract: 'contracts', dealers: 'dealers', catalog: 'dealers', catalogItem: 'dealers',
-  sell: 'home', history: 'history',
+  sell: 'sell', history: 'history',
 };
 
 export function PlayerPage({ config }: PageProps) {
@@ -42,7 +42,7 @@ export function PlayerPage({ config }: PageProps) {
   const context = session.use((s) => s.context);
   const version = session.use((s) => s.version);
 
-  const [catalogFilters, setCatalogFilters] = useState({ search: '', sort: 'newest', category: '' });
+  const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
   const [sellVehicleId, setSellVehicleId] = useState<number | null>(null);
   const [sellTarget, setSellTarget] = useState<{ src?: number; name?: string }>({});
   const [autoDealerId, setAutoDealerId] = useState<number | null>(null);
@@ -99,24 +99,34 @@ export function PlayerPage({ config }: PageProps) {
   }
 
   const awaitingCount = snapshot.negotiations.filter((item) => item.awaitingMe).length;
-  const pendingContracts = snapshot.contracts.filter((item) => item.status === 'pending_signature').length;
+  const toSign = contractsToSign(snapshot.contracts, snapshot.profile.identifier).length;
   const nav: NavItem[] = [
     { id: 'home', labelKey: 'nav.home', icon: 'LayoutDashboard' },
     { id: 'vehicles', labelKey: 'nav.vehicles', icon: 'CarFront' },
-    { id: 'negotiations', labelKey: 'nav.negotiations', icon: 'Handshake', badge: awaitingCount || undefined },
-    { id: 'contracts', labelKey: 'nav.contracts', icon: 'FileSignature', badge: pendingContracts || undefined },
+    { id: 'sell', labelKey: 'nav.sell', icon: 'BadgeDollarSign' },
     { id: 'dealers', labelKey: 'nav.dealers', icon: 'Store' },
-    { id: 'history', labelKey: 'nav.history', icon: 'History' },
+    { id: 'negotiations', labelKey: 'nav.negotiations', icon: 'Handshake', badge: awaitingCount || undefined },
+    { id: 'contracts', labelKey: 'nav.contracts', icon: 'FileSignature', badge: toSign || undefined },
+    { id: 'history', labelKey: 'nav.history', icon: 'Search' },
   ];
-  if (snapshot.permissions.admin) nav.push({ id: 'admin', labelKey: 'nav.admin_panel', icon: 'ShieldCheck' });
+
+  const panels: PanelLink[] = [];
+  const membership = snapshot.memberships.find((item) => item.employeeStatus === 'active');
+  if (membership) {
+    panels.push({
+      id: 'dealer', labelKey: 'nav.my_business', icon: 'Store',
+      onOpen: () => session.set({ view: 'dealer', context: { dealerId: membership.dealerId }, version: session.get().version + 1 }),
+    });
+  }
+  if (snapshot.permissions.admin) panels.push({ id: 'admin', labelKey: 'nav.admin_panel', icon: 'ShieldCheck', onOpen: () => session.set({ view: 'admin' }) });
 
   const onNav = (id: string) => {
-    if (id === 'admin') {
-      session.set({ view: 'admin' });
-      return;
-    }
     if (id === 'dealers') {
-      setCatalogFilters({ search: '', sort: 'newest', category: '' });
+      setCatalogFilters(DEFAULT_CATALOG_FILTERS);
+    }
+    if (id === 'sell') {
+      setSellVehicleId(null);
+      setAutoDealerId(null);
     }
     setScreen(id);
   };
@@ -156,12 +166,7 @@ export function PlayerPage({ config }: PageProps) {
         );
       case 'negotiations':
         return (
-          <Negotiations
-            negotiations={snapshot.negotiations}
-            contracts={snapshot.contracts}
-            onOpen={(id) => void openNegotiation(id)}
-            onOpenContract={(id) => void openContract(id)}
-          />
+          <Negotiations negotiations={snapshot.negotiations} onOpen={(id) => void openNegotiation(id)} />
         );
       case 'negotiation':
         if (!negotiation) return <Loading />;
@@ -211,7 +216,9 @@ export function PlayerPage({ config }: PageProps) {
         if (!catalogItem) return <Loading />;
         return (
           <CatalogItemView
+            key={catalogItem.id}
             item={catalogItem}
+            wallet={snapshot.wallet}
             busy={busy}
             onBack={() => void openCatalog(catalogItem.dealerId, catalogFilters)}
             onBuy={(dealerId, inventoryId) => void buyFromCatalog(dealerId, inventoryId)}
@@ -246,14 +253,7 @@ export function PlayerPage({ config }: PageProps) {
         );
       case 'history':
         return (
-          <HistoryView
-            contracts={snapshot.contracts}
-            lookup={lookup}
-            lookupError={lookupError}
-            busy={busy || localBusy}
-            onLookup={(plate) => void lookupPlate(plate)}
-            onOpenContract={(id) => void openContract(id)}
-          />
+          <HistoryView lookup={lookup} lookupError={lookupError} busy={busy || localBusy} onLookup={(plate) => void lookupPlate(plate)} />
         );
       default:
         return (
@@ -262,14 +262,7 @@ export function PlayerPage({ config }: PageProps) {
             onOpenVehicle={(id) => void openVehicle(id)}
             onOpenNegotiation={(id) => void openNegotiation(id)}
             onOpenContract={(id) => void openContract(id)}
-            onNav={(next) => {
-              if (next === 'sell') {
-                setSellVehicleId(null);
-                setAutoDealerId(null);
-              }
-              setScreen(next);
-            }}
-            onOpenDealerPanel={(dealerId) => session.set({ view: 'dealer', context: { dealerId }, version: session.get().version + 1 })}
+            onNav={onNav}
           />
         );
     }
@@ -286,6 +279,7 @@ export function PlayerPage({ config }: PageProps) {
       onHelp={openHelp}
       title=""
       context={headerContext}
+      panels={panels}
     >
       {body()}
     </Shell>

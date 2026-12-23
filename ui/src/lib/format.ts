@@ -98,6 +98,7 @@ export function statusTone(status: string): 'success' | 'warning' | 'error' | 'p
     case 'published':
     case 'paid':
     case 'accepted':
+    case 'open':
       return 'success';
     case 'pending':
     case 'negotiating':

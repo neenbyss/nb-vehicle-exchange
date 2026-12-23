@@ -919,6 +919,10 @@ button.vx-chip:hover:not(:disabled) {
   gap: 12px;
   align-items: end;
 }
+/* Rows whose fields carry a hint line under the input align by their labels instead of their bottoms. */
+.vx-form-grid-top {
+  align-items: start;
+}
 .vx-check-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
@@ -1185,6 +1189,10 @@ button.vx-chip:hover:not(:disabled) {
 .ns-root .ns-search {
   flex: 0 1 280px;
 }
+.ns-root .ns-search.vx-search-wide {
+  width: min(100%, 420px);
+  flex-basis: 420px;
+}
 .vx-col-span {
   grid-column: 1 / -1;
 }
@@ -1427,6 +1435,67 @@ button.vx-chip:hover:not(:disabled) {
   }
 }
 
+.vx-accent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vx-accent-picker {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+  cursor: pointer;
+}
+.vx-accent-picker:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.vx-accent-hex {
+  font-family: var(--font-mono);
+}
+.vx-accent-row[data-invalid] .vx-accent-hex {
+  border-color: var(--color-danger);
+}
+.vx-accent-clear {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.vx-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vx-logo-preview {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+}
+.vx-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vx-form-section + .vx-form-section {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+.vx-form-section > .ns-meta {
+  margin: -4px 0 0;
+}
+
 .ns-root[data-placing] .ns-overlay {
   background: transparent;
 }
@@ -1435,4 +1504,59 @@ button.vx-chip:hover:not(:disabled) {
 }
 .ns-root[data-placing] .vx-placement {
   visibility: visible;
+}
+
+.ns-root .ns-input.vx-input-price {
+  width: 160px;
+}
+.vx-result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+}
+.vx-stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.vx-chip-level {
+  margin-left: 6px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+.vx-price .vx-price-was {
+  margin-left: 10px;
+  font-size: 0.5em;
+  color: var(--color-text-secondary);
+}
+.vx-banner .vx-balance {
+  display: block;
+  margin-top: 4px;
+}
+.vx-banner .vx-balance[data-short] {
+  color: var(--color-danger);
+}
+.vx-dealer-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--dealer-accent, var(--color-primary));
+  opacity: 0.12;
+}
+.vx-dealer-logo {
+  z-index: 1;
+}
+
+/* Entries into the business and administration panels, apart from the player's own sections. */
+.vx-panel-links {
+  flex-shrink: 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.ns-root .vx-panel-links .ns-nav-label {
+  padding-top: 12px;
 }

@@ -21,6 +21,7 @@ interface InventoryProps {
 const STATUSES = ['', 'available', 'consignment', 'negotiating', 'reserved', 'sold', 'withdrawn', 'pending_receipt'];
 
 export function Inventory({ items, total, filters, busy, onFilters, onOpen }: InventoryProps) {
+  const showCost = items.some((item) => item.acquisitionPrice !== undefined);
   const [search, setSearch] = useState(filters.search);
   useEffect(() => {
     const id = setTimeout(() => {
@@ -63,7 +64,7 @@ export function Inventory({ items, total, filters, busy, onFilters, onOpen }: In
                 <th>{t('dealer.col_vehicle')}</th>
                 <th>{t('dealer.col_status')}</th>
                 <th>{t('dealer.col_source')}</th>
-                <th className="ns-num">{t('dealer.col_cost')}</th>
+                {showCost && <th className="ns-num">{t('dealer.col_cost')}</th>}
                 <th className="ns-num">{t('dealer.col_listed')}</th>
                 <th className="ns-num">{t('dealer.col_min')}</th>
                 <th className="ns-num">{t('dealer.col_age')}</th>
@@ -79,7 +80,7 @@ export function Inventory({ items, total, filters, busy, onFilters, onOpen }: In
                   </td>
                   <td><StatusTag domain="inventory" status={item.status} /></td>
                   <td>{t(`dealer.source.${item.source}`)}{item.acquiredFrom ? <small>{item.acquiredFrom}</small> : null}</td>
-                  <td className="ns-num">{item.source === 'consignment' ? '—' : money(item.acquisitionPrice)}</td>
+                  {showCost && <td className="ns-num">{item.source === 'consignment' ? '—' : money(item.acquisitionPrice)}</td>}
                   <td className="ns-num"><strong>{money(item.listedPrice)}</strong></td>
                   <td className="ns-num">{money(item.minPrice)}</td>
                   <td className="ns-num">{t('dealer.age_days', { days: item.ageDays ?? 0 })}</td>
@@ -154,7 +155,7 @@ export function InventoryDetail({ item, slots, busy, permissions, onBack, onPric
             <div className="vx-align-end">
               <span className="ns-meta">{t('dealer.col_min')}</span>
               <p className="vx-amount">{money(item.minPrice)}</p>
-              <span className="ns-meta">{t('dealer.col_cost')}: {item.source === 'consignment' ? '—' : money(item.acquisitionPrice)}</span>
+              {item.acquisitionPrice !== undefined && <span className="ns-meta">{t('dealer.col_cost')}: {item.source === 'consignment' ? '—' : money(item.acquisitionPrice)}</span>}
             </div>
           </div>
           {item.valuation && (

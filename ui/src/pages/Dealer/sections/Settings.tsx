@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { t } from '@/services/i18n';
+import { CATEGORIES } from '@/lib/categories';
 import { call } from '@/stores/session';
+import { AccentField, LogoField } from '@/components/BrandFields';
 import { dealer, updateProfile, updateSettings } from '@/stores/dealer';
 import type { CommissionRule, DealerSettings, DealerSnapshot } from '@/types/api';
 
-const CATEGORIES = ['compact', 'sedan', 'suv', 'coupe', 'muscle', 'sports_classic', 'sports', 'super', 'motorcycle', 'offroad', 'van', 'utility', 'industrial', 'service', 'emergency', 'commercial', 'other'];
 const COMMISSION_TYPES: CommissionRule['type'][] = ['none', 'fixed', 'sale_percent', 'margin_percent'];
 
 interface SettingsProps {
@@ -85,23 +86,19 @@ export function Settings({ snapshot, busy, canEditSettings, canEditCommission }:
 
       <div className="ns-panel ns-stack-sm">
         <div className="ns-panel-head"><h3>{t('dealer.settings_general')}</h3></div>
-        <div className="vx-form-grid">
+        <div className="vx-form-grid vx-form-grid-top">
           <label className="ns-field">
             {t('dealer.field_name')}
             <input className="ns-input" type="text" maxLength={80} disabled={!canEditSettings} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} />
           </label>
-          <label className="ns-field">
-            {t('dealer.field_accent')}
-            <input className="ns-input" type="text" maxLength={16} placeholder={t('placeholder.color')} disabled={!canEditSettings} value={profile.accent} onChange={(event) => setProfile({ ...profile, accent: event.target.value })} />
-          </label>
-          <label className="ns-field vx-col-span">
-            {t('dealer.field_description')}
-            <textarea className="ns-input" maxLength={600} disabled={!canEditSettings} value={profile.description} onChange={(event) => setProfile({ ...profile, description: event.target.value })} />
-          </label>
-          <label className="ns-field">
-            {t('dealer.field_logo')}
-            <input className="ns-input" type="text" maxLength={255} disabled={!canEditSettings} value={profile.logo} onChange={(event) => setProfile({ ...profile, logo: event.target.value })} />
-          </label>
+          <AccentField disabled={!canEditSettings} value={profile.accent} onChange={(accent) => setProfile({ ...profile, accent })} />
+          <LogoField disabled={!canEditSettings} value={profile.logo} onChange={(logo) => setProfile({ ...profile, logo })} />
+        </div>
+        <label className="ns-field">
+          {t('dealer.field_description')}
+          <textarea className="ns-input" maxLength={600} disabled={!canEditSettings} value={profile.description} onChange={(event) => setProfile({ ...profile, description: event.target.value })} />
+        </label>
+        <div className="vx-form-grid">
           <label className="ns-field">
             {t('dealer.field_attention')}
             <input className="ns-input" type="text" disabled={!canEditSettings} placeholder={t('placeholder.coords')} value={coordsText} onChange={(event) => setCoordsText(event.target.value)} />

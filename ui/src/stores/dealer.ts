@@ -78,9 +78,12 @@ export async function loadDealer(dealerId: number, section?: string): Promise<vo
   try {
     const state = dealer.get();
     const snapshot = await call<DealerSnapshot>('dealerSnapshot', { dealerId, ...periodRange(state) });
+    // Another dealership may have been opened while this one was loading.
+    if (dealer.get().dealerId !== dealerId) return;
     dealer.set({ snapshot, loading: false, report: snapshot.report || null, finance: snapshot.finance || null });
     await loadInventory();
   } catch (error) {
+    if (dealer.get().dealerId !== dealerId) return;
     dealer.set({ loading: false, error: (error as Error).message });
   }
 }
@@ -89,12 +92,16 @@ export function setDealerSection(section: string): void {
   dealer.set({ section });
 }
 
+let inventoryRequest = 0;
+
 export async function loadInventory(filters?: Partial<DealerState['inventoryFilters']>): Promise<void> {
   const state = dealer.get();
   if (!state.dealerId) return;
   const next = { ...state.inventoryFilters, ...(filters || {}) };
   dealer.set({ inventoryFilters: next });
+  const request = ++inventoryRequest;
   await guarded(async () => {
+    if (request !== inventoryRequest) return;
     const payload: Record<string, unknown> = { dealerId: state.dealerId, limit: 100 };
     if (next.status) payload.status = next.status;
     if (next.search) payload.search = next.search;

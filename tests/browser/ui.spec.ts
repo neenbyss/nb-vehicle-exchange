@@ -4,7 +4,8 @@ test('player home shows KPIs, offers and vehicles', async ({ page }) => {
   await page.goto('/?player');
   await expect(page.locator('.ns-device')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Neenbyss Vehicle Exchange' })).toBeVisible();
-  await expect(page.locator('.vx-kpi')).toContainText('Mis vehículos');
+  await expect(page.locator('.vx-todo')).toContainText('Documentos por firmar');
+  await expect(page.locator('.vx-todo')).toContainText('Ofertas por responder');
   await expect(page.locator('.ns-sidebar')).toContainText('Negociaciones');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   expect(overflow).toBe(false);
@@ -18,7 +19,7 @@ test('player opens a vehicle file, sees estimate, condition and history', async 
   await expect(page.locator('.vx-hero-body')).toContainText('Estimación');
   await expect(page.locator('.vx-timeline')).toContainText('Registro inicial');
   await expect(page.locator('.vx-timeline')).toContainText('Cambio de matrícula');
-  await expect(page.getByRole('button', { name: 'Vender' })).toBeVisible();
+  await expect(page.locator('.vx-hero-body').getByRole('button', { name: 'Vender' })).toBeVisible();
 });
 
 test('player answers an offer with a counter-offer', async ({ page }) => {
@@ -111,4 +112,88 @@ test('admin global search, vehicle record and creator', async ({ page }) => {
   await expect(page.locator('.ns-table input').first()).toHaveValue('S01');
   await page.locator('.ns-nav', { hasText: 'Comisiones' }).click();
   await expect(page.getByText('Regla de comisión')).toBeVisible();
+});
+
+test('catalog filters show a result count and can be cleared', async ({ page }) => {
+  await page.goto('/?player');
+  await page.locator('.ns-nav', { hasText: 'Concesionarios' }).click();
+  await page.getByRole('button', { name: 'Ver catálogo' }).first().click();
+  await expect(page.locator('.vx-result-bar')).toContainText('2 vehículos');
+  await expect(page.getByRole('button', { name: 'Quitar filtros' })).toBeHidden();
+  await page.getByRole('spinbutton', { name: 'Precio máximo' }).fill('110000');
+  await page.getByRole('button', { name: 'Quitar filtros' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Precio máximo' })).toHaveValue('');
+});
+
+
+test('admin cannot retry a payment whose refund failed, and the creator counts slots', async ({ page }) => {
+  await page.goto('/?admin');
+  await page.getByRole('button', { name: 'Operaciones', exact: true }).click();
+  const stuck = page.locator('tr', { hasText: 'contract:11:complete' });
+  await expect(stuck).toContainText('Revisión manual');
+  await expect(stuck.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+  await expect(page.locator('tr', { hasText: 'contract:9:complete' }).getByRole('button', { name: 'Reintentar' })).toHaveCount(1);
+  await page.goto('/?creator');
+  await expect(page.locator('.vx-fact', { hasText: 'Espacios' })).toContainText('2');
+});
+
+test('operations read in the player language and the creator asks before dropping changes', async ({ page }) => {
+  await page.goto('/?admin');
+  await page.getByRole('button', { name: 'Operaciones', exact: true }).click();
+  const delivery = page.locator('tr', { hasText: 'contract:9:complete' });
+  await expect(delivery).toContainText('Cierre de contrato');
+  await expect(delivery).toContainText('Entrega');
+  await expect(delivery).not.toContainText('garage_unavailable');
+
+  await page.goto('/?creator');
+  await page.getByRole('button', { name: 'Editar' }).first().click();
+  const name = page.getByRole('textbox', { name: 'Nombre' }).first();
+  await name.fill('Nombre sin guardar');
+  await page.locator('.ns-nav', { hasText: 'Concesionarios' }).click();
+  const warning = page.getByRole('alertdialog');
+  await expect(warning).toBeInViewport();
+  await warning.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(name).toHaveValue('Nombre sin guardar');
+  await page.locator('.ns-nav', { hasText: 'Concesionarios' }).click();
+  await warning.getByRole('button', { name: 'Descartar cambios' }).click();
+  await expect(page.getByRole('button', { name: 'Editar' }).first()).toBeVisible();
+});
+
+test('player tablet keeps the business and administration apart and shows no pricing internals', async ({ page }) => {
+  await page.goto('/?player');
+  const sections = page.locator('.ns-nav-scroll');
+  await expect(sections).toContainText('Vender');
+  await expect(sections).not.toContainText('Administración');
+  await expect(sections).not.toContainText('Mi negocio');
+  await expect(page.locator('.ns-player-content')).not.toContainText('Premium Motors');
+
+  await sections.locator('.ns-nav', { hasText: 'Mis vehículos' }).click();
+  await page.locator('.ns-card').first().click();
+  await expect(page.locator('.vx-hero-body')).toContainText('Estimación');
+  await expect(page.locator('.ns-player-content')).not.toContainText('sugerido');
+  await expect(page.locator('.ns-player-content')).not.toContainText('Precio de referencia');
+
+  await sections.locator('.ns-nav', { hasText: 'Contratos' }).click();
+  await page.locator('.vx-row').first().click();
+  await expect(page.locator('.vx-document')).not.toContainText('ID de vehículo');
+
+  await page.locator('.vx-panel-links .ns-nav', { hasText: 'Mi negocio' }).click();
+  await expect(page.locator('.ns-admin-header')).toContainText('Resumen del negocio');
+});
+
+test('business panel shows each position only what it works with', async ({ page }) => {
+  await page.goto('/?dealer&role=receptionist');
+  const sections = page.locator('.ns-nav-scroll');
+  await expect(sections).toContainText('Inventario');
+  for (const hidden of ['Compras', 'Ventas', 'Empleados', 'Finanzas', 'Estadísticas', 'Configuración']) {
+    await expect(sections).not.toContainText(hidden);
+  }
+  await expect(page.locator('.ns-admin-header')).not.toContainText('Saldo');
+  await expect(page.locator('.ns-admin-content')).not.toContainText('Saldo');
+
+  await page.goto('/?dealer');
+  await page.locator('.ns-nav', { hasText: 'Compras' }).click();
+  await page.locator('.vx-row', { hasText: 'Retirada de consignación' }).click();
+  await expect(page.getByRole('button', { name: 'Abrir contrato' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar contraoferta' })).toHaveCount(0);
 });

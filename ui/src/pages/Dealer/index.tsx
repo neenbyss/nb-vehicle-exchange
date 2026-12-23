@@ -16,12 +16,30 @@ import { requestConsignmentEnd } from '@/stores/player';
 import type { PageProps } from '@/types/page';
 import { Overview } from '@/pages/Dealer/sections/Overview';
 import { Inventory, InventoryDetail } from '@/pages/Dealer/sections/Inventory';
-import { Purchases, Sales } from '@/pages/Dealer/sections/Trades';
+import { isAcquisition, Purchases, Sales } from '@/pages/Dealer/sections/Trades';
 import { EmployeeDetail, Employees } from '@/pages/Dealer/sections/Employees';
 import { Finance } from '@/pages/Dealer/sections/Finance';
 import { Stats } from '@/pages/Dealer/sections/Stats';
 import { Settings } from '@/pages/Dealer/sections/Settings';
 import type { DealerSnapshot, Membership, Negotiation } from '@/types/api';
+
+const can = (permissions: Record<string, boolean>, ...names: string[]) => names.some((name) => permissions[name] === true);
+
+/** Which sections a position works with; the server enforces the same permissions on every operation. */
+function sectionsFor(permissions: Record<string, boolean>): Record<string, boolean> {
+  return {
+    overview: true,
+    inventory: can(permissions, 'view_inventory'),
+    purchases: can(permissions, 'buy_vehicles', 'approve_purchases', 'manage_consignment'),
+    sales: can(permissions, 'sell_vehicles', 'approve_discounts'),
+    employees: can(permissions, 'hire_employees', 'view_stats', 'view_finance'),
+    finance: can(permissions, 'view_finance'),
+    stats: can(permissions, 'view_stats'),
+    settings: can(permissions, 'edit_settings', 'configure_commissions'),
+  };
+}
+
+const PARENT_SECTION: Record<string, string> = { inventoryDetail: 'inventory', employeeDetail: 'employees', contract: 'overview' };
 
 const NAV: NavItem[] = [
   { id: 'overview', labelKey: 'nav.overview', icon: 'LayoutDashboard' },
@@ -106,13 +124,19 @@ export function DealerPage({ config }: PageProps) {
   const dealerSummary = snapshot.dealer;
   const go = (next: string) => setDealerSection(next);
 
-  const openNegotiation = (negotiation: Negotiation) => {
-    if (negotiation.type === 'dealer_purchase') go('purchases');
-    else go('sales');
-  };
+  const allowed = sectionsFor(permissions);
+  const openNegotiation = (negotiation: Negotiation) => go(negotiation.type === 'dealer_sale' ? 'sales' : 'purchases');
+  const waiting = (acquisitions: boolean) => snapshot.negotiations.filter((item) => item.awaitingMe && isAcquisition(item.type) === acquisitions).length;
+  const nav = NAV.filter((item) => allowed[item.id]).map((item) => (
+    item.id === 'purchases' ? { ...item, badge: waiting(true) || undefined }
+      : item.id === 'sales' ? { ...item, badge: waiting(false) || undefined }
+        : item
+  ));
+  // A section left open from another dealership may not exist for this position.
+  const shown = allowed[PARENT_SECTION[section] || section] === false ? 'overview' : section;
 
   const body = () => {
-    switch (section) {
+    switch (shown) {
       case 'inventory':
         return (
           <Inventory
@@ -219,10 +243,6 @@ export function DealerPage({ config }: PageProps) {
         return (
           <Overview
             snapshot={snapshot}
-            onGo={(next) => {
-              if (next === 'inventory') void loadInventory();
-              go(next);
-            }}
             onOpenNegotiation={openNegotiation}
             onOpenContract={(id) => void openDealerContract(id)}
           />
@@ -230,22 +250,22 @@ export function DealerPage({ config }: PageProps) {
     }
   };
 
-  const activeNav = ['inventoryDetail'].includes(section) ? 'inventory' : ['employeeDetail'].includes(section) ? 'employees' : ['contract'].includes(section) ? 'overview' : section;
+  const activeNav = PARENT_SECTION[shown] || shown;
 
   return (
     <Shell
       brand={config.brand}
       variant="workspace"
       subtitleKey="ui.business"
-      title={t(SECTION_TITLES[section] || 'dealer.title_overview')}
-      description={t('dealer.header_subtitle', { dealer: dealerSummary.name, role: t(`role.${snapshot.me.role}`), balance: money(finance?.balance ?? dealerSummary.balance) })}
+      title={t(SECTION_TITLES[shown] || 'dealer.title_overview')}
+      description={t(permissions.view_finance ? 'dealer.header_subtitle' : 'dealer.header_subtitle_basic', { dealer: dealerSummary.name, role: t(`role.${snapshot.me.role}`), balance: money(finance?.balance ?? dealerSummary.balance) })}
       actions={
         <>
           <StatusTag domain="dealer" status={dealerSummary.status} />
           <button className="ns-button ns-button-sm" onClick={() => { resetDealer(); session.set({ view: 'player' }); }}>{t('ui.back_to_player')}</button>
         </>
       }
-      nav={NAV}
+      nav={nav}
       active={activeNav}
       onNav={(next) => {
         if (next === 'inventory') void loadInventory();
@@ -256,7 +276,7 @@ export function DealerPage({ config }: PageProps) {
       helpEnabled={config.help.enabled}
       onHelp={openHelp}
     >
-      {salePrefill !== null && section === 'sales' && <SalePrefill inventoryId={salePrefill} onDone={() => setSalePrefill(null)} />}
+      {salePrefill !== null && shown === 'sales' && <SalePrefill inventoryId={salePrefill} onDone={() => setSalePrefill(null)} />}
       {body()}
     </Shell>
   );

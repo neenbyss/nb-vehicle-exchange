@@ -1,6 +1,7 @@
-import { ArrowLeft, BadgeCheck, CarFront, History, Tag, Wrench } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CarFront, History, Tag } from 'lucide-react';
 import { t } from '@/services/i18n';
-import { dateTime, health, km, modCount, money, percent } from '@/lib/format';
+import { ConditionMeter, ModsList, installedCount } from '@/components/VehicleSpecs';
+import { dateTime, km, money, percent } from '@/lib/format';
 import { EmptyState, Loading, StatusTag } from '@/components/Primitives';
 import { Timeline } from '@/components/Timeline';
 import { VehicleCard } from '@/components/VehicleCard';
@@ -44,22 +45,6 @@ export function Vehicles({ vehicles, onOpen, onSell, onSync, busy }: { vehicles:
   );
 }
 
-function Meter({ value, label }: { value: number | undefined | null; label: string }) {
-  const amount = Math.max(0, Math.min(100, Number(value) || 0));
-  const tone = amount >= 65 ? 'success' : amount >= 40 ? 'warning' : 'danger';
-  return (
-    <div>
-      <div className="vx-inline vx-meter-row">
-        <span className="ns-meta">{label}</span>
-        <strong className="vx-meter-value">{health(value)}</strong>
-      </div>
-      <div className="vx-meter" data-tone={tone}>
-        <span style={{ width: `${amount}%` }} />
-      </div>
-    </div>
-  );
-}
-
 interface VehicleDetailProps {
   vehicle: Vehicle | null;
   history: HistoryData | null;
@@ -81,7 +66,6 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
     );
   }
   const mods = vehicle.mods || {};
-  const modEntries = Object.entries(mods).filter(([, value]) => (typeof value === 'number' && value > 0) || value === true);
   const valuation = vehicle.valuation;
   const listing = vehicle.listing;
   const negotiation = vehicle.negotiation;
@@ -118,9 +102,14 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
               </div>
               <div className="vx-align-end">
                 <StatusTag domain="valuation" status={valuation.confidence >= 0.85 ? 'high' : valuation.confidence >= 0.6 ? 'medium' : 'low'} label={t('valuation.confidence', { value: percent(valuation.confidence * 100) })} />
-                {valuation.suggestedSell !== undefined && <p className="ns-meta">{t('vehicle.suggested_sell', { value: money(valuation.suggestedSell) })}</p>}
               </div>
             </div>
+          )}
+          {valuation && (
+            <p className="ns-meta">
+              {t('valuation.public_hint')}
+              {valuation.limitations.length > 0 && ` ${t('valuation.limitations')}: ${valuation.limitations.map((limit) => t(`valuation.limit.${limit}`)).join(' · ')}`}
+            </p>
           )}
 
           <div className="vx-inline ns-actions-start">
@@ -169,10 +158,6 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
       </div>
       <dl className="vx-facts">
         <div className="vx-fact">
-          <dt>{t('vehicle.plate')}</dt>
-          <dd>{vehicle.plate}</dd>
-        </div>
-        <div className="vx-fact">
           <dt>{t('vehicle.color')}</dt>
           <dd>{vehicle.color || t('ui.not_available')}</dd>
         </div>
@@ -181,20 +166,12 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
           <dd>{vehicle.mileage !== undefined && vehicle.mileage !== null ? km(vehicle.mileage) : t('ui.not_available')}</dd>
         </div>
         <div className="vx-fact">
-          <dt>{t('vehicle.category')}</dt>
-          <dd>{t(`category.${vehicle.category || 'other'}`)}</dd>
-        </div>
-        <div className="vx-fact">
           <dt>{t('vehicle.acquired')}</dt>
           <dd>{vehicle.acquiredAt ? dateTime(vehicle.acquiredAt) : t('ui.not_available')}</dd>
         </div>
         <div className="vx-fact">
           <dt>{t('vehicle.registration')}</dt>
           <dd>{t(`status.registration.${vehicle.registrationStatus || 'active'}`)}</dd>
-        </div>
-        <div className="vx-fact">
-          <dt>{t('vehicle.transfer_status')}</dt>
-          <dd>{t(`status.vehicle.${vehicle.transferStatus || 'available'}`)}</dd>
         </div>
         <div className="vx-fact">
           <dt>{t('vehicle.transfers')}</dt>
@@ -207,49 +184,19 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
           <div className="ns-panel-head">
             <h3>{t('vehicle.condition_title')}</h3>
           </div>
-          <Meter value={vehicle.engineHealth} label={t('vehicle.engine')} />
-          <Meter value={vehicle.bodyHealth} label={t('vehicle.body')} />
+          <ConditionMeter value={vehicle.engineHealth} label={t('vehicle.engine')} />
+          <ConditionMeter value={vehicle.bodyHealth} label={t('vehicle.body')} />
           <p className="ns-meta">{t('vehicle.condition_missing_hint')}</p>
         </div>
 
         <div className="ns-panel ns-stack-sm">
           <div className="ns-panel-head">
             <h3>{t('vehicle.mods_title')}</h3>
-            <span className="ns-meta">{t('vehicle.mods_count', { count: modCount(mods) })}</span>
+            <span className="ns-meta">{t('vehicle.mods_count', { count: installedCount(mods) })}</span>
           </div>
-          {modEntries.length === 0 ? (
-            <p className="vx-muted">{t('vehicle.no_mods')}</p>
-          ) : (
-            <div className="vx-chips">
-              {modEntries.map(([key, value]) => (
-                <span className="vx-chip" key={key}>{key}{typeof value === 'number' && value > 1 ? ` · ${value}` : ''}</span>
-              ))}
-            </div>
-          )}
+          <ModsList mods={mods} />
         </div>
       </div>
-
-      {valuation && (
-        <div className="ns-panel ns-stack-sm">
-          <div className="ns-panel-head">
-            <h3>{t('vehicle.valuation_title')}</h3>
-            <span className="ns-meta">{t('vehicle.valuation_hint')}</span>
-          </div>
-          <dl className="vx-facts">
-            <div className="vx-fact"><dt>{t('valuation.base')}</dt><dd>{money(valuation.breakdown.base)}</dd></div>
-            <div className="vx-fact"><dt>{t('valuation.category')}</dt><dd>×{valuation.breakdown.categoryMultiplier}</dd></div>
-            <div className="vx-fact"><dt>{t('valuation.condition')}</dt><dd>×{valuation.breakdown.conditionFactor.toFixed(2)}</dd></div>
-            <div className="vx-fact"><dt>{t('valuation.mileage')}</dt><dd>-{percent(valuation.breakdown.mileagePenalty * 100)}</dd></div>
-            <div className="vx-fact"><dt>{t('valuation.mods')}</dt><dd>+{percent(valuation.breakdown.modsBonusPercent)} <small>{t('valuation.mods_cap', { value: percent(valuation.breakdown.modsCapPercent) })}</small></dd></div>
-          </dl>
-          {valuation.limitations.length > 0 && (
-            <div className="ns-notice">
-              <strong>{t('valuation.limitations')}: </strong>
-              {valuation.limitations.map((limit) => t(`valuation.limit.${limit}`)).join(' · ')}
-            </div>
-          )}
-        </div>
-      )}
 
       <div className="ns-panel ns-stack-sm">
         <div className="ns-panel-head">
@@ -270,16 +217,6 @@ export function VehicleDetail({ vehicle, history, loading, onBack, onSell, onEnd
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-export function ModsList({ mods }: { mods: Record<string, unknown> | undefined }) {
-  const entries = Object.entries(mods || {});
-  if (entries.length === 0) return <p className="vx-muted">{t('vehicle.no_mods')}</p>;
-  return (
-    <div className="vx-chips">
-      {entries.map(([key]) => <span className="vx-chip" key={key}><Wrench className="ns-icon" /> {key}</span>)}
     </div>
   );
 }

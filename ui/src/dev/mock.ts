@@ -37,10 +37,9 @@ const photo = 'https://docs.fivem.net/vehicles/adder.webp';
 
 const vehicle = (id: number, plate: string, model: string, modelLabel: string, category: string, extra: Record<string, unknown> = {}) => ({
   id, plate, model, modelLabel, category, color: 'Negro', mileage: 42000, engineHealth: 92, bodyHealth: 88,
-  mods: { engine: 2, brakes: 1, wheels: 1 }, photo, photoUrl: photo, ownerType: 'player', ownerRef: 'P1', ownerName: 'Marco Vidal',
+  mods: { engine: 2, brakes: 1, wheels: true }, photo, photoUrl: photo, ownerType: 'player', ownerRef: 'P1', ownerName: 'Marco Vidal',
   registrationStatus: 'active', transferStatus: 'available', acquiredAt: NOW - DAY * 120, createdAt: NOW - DAY * 200, updatedAt: NOW - DAY, transferCount: 1,
-  valuation: { value: 125000, base: 100000, isEstimate: true, confidence: 1, limitations: [], suggestedBuy: 106250, suggestedSell: 143750,
-    breakdown: { base: 100000, categoryMultiplier: 1.25, conditionFactor: 0.9, engineHealth: 92, bodyHealth: 88, mileage: 42000, mileagePenalty: 0, modsCount: 3, modsBonusPercent: 4.5, modsCapPercent: 25, dealerFactor: 1 } },
+  valuation: { value: 125000, isEstimate: true, confidence: 1, limitations: [] },
   ...extra,
 });
 
@@ -126,6 +125,7 @@ const dealerSnapshot: DealerSnapshot = {
   negotiations: [
     { ...negotiation, id: 2, type: 'dealer_purchase', dealerId: 1, dealerName: 'Premium Motors', status: 'pending', effectiveStatus: 'pending', initialPrice: 85000, currentPrice: 85000, lastActorSide: 'dealer', employeeName: 'Diego Sosa', sellerName: 'Lucas Medina', buyerName: undefined, buyerIdentifier: undefined, mySide: 'dealer' },
     { ...negotiation, id: 3, type: 'dealer_sale', dealerId: 1, dealerName: 'Premium Motors', inventoryId: 11, status: 'negotiating', effectiveStatus: 'negotiating', initialPrice: 105000, currentPrice: 99000, lastActorSide: 'buyer', buyerName: 'Laura Ruiz', buyerIdentifier: 'P2', sellerName: undefined, sellerIdentifier: undefined, mySide: 'dealer' },
+    { ...negotiation, id: 4, type: 'consignment_cancel', dealerId: 1, dealerName: 'Premium Motors', inventoryId: 12, contractId: 5, status: 'negotiating', effectiveStatus: 'negotiating', initialPrice: 0, currentPrice: 0, offers: [], lastActorSide: 'seller', sellerName: 'Sofía Lara', sellerIdentifier: 'P3', buyerName: undefined, buyerIdentifier: undefined, mySide: 'dealer', awaitingMe: true },
   ],
   contracts: playerContracts,
   employees: [
@@ -172,7 +172,7 @@ const playerSnapshot: PlayerSnapshot = {
 };
 
 const adminSnapshot: AdminSnapshot = {
-  overview: { counts: { dealers: 2, published: 2, draft: 0, disabled: 0 }, contracts: 12, vehicles: 14, operations: { pending: 1 } },
+  overview: { counts: { dealers: 2, published: 2, draft: 0, disabled: 0 }, contracts: 12, vehicles: 14, operations: { pending: 2 } },
   dealers: [
     { id: 1, name: 'Premium Motors', status: 'published', ownerName: 'Marco Vidal', ownerIdentifier: 'P1', society: 'premium_motors', balance: 480000, inventory: { active: 2, available: 1, consignment: 1, reserved: 0, negotiating: 0, sold: 4, withdrawn: 0 }, employees: 2, slots: 2 },
     { id: 2, name: 'Los Santos Used Cars', status: 'published', ownerName: 'Ana Cruz', ownerIdentifier: 'E9', society: 'ls_used_cars', balance: 120000, inventory: { active: 6, available: 6, consignment: 0, reserved: 0, negotiating: 0, sold: 12, withdrawn: 0 }, employees: 3, slots: 6 },
@@ -181,7 +181,8 @@ const adminSnapshot: AdminSnapshot = {
   vehicleTotal: 14, contracts: playerContracts, contractTotal: 12,
   audit: [{ id: 1, adminIdentifier: 'P1', adminName: 'Marco Vidal', action: 'dealer_created', reason: 'initial_setup', referenceType: 'dealer', referenceId: '1', createdAt: NOW - DAY * 30 }],
   auditTotal: 1,
-  operations: [{ id: 1, key: 'contract:9:complete', type: 'contract_complete', status: 'failed', step: 'ownership', error: 'garage_unavailable', createdAt: NOW - DAY, updatedAt: NOW - DAY }],
+  operations: [{ id: 1, key: 'contract:9:complete', type: 'contract_complete', status: 'failed', step: 'ownership', error: 'garage_unavailable', createdAt: NOW - DAY, updatedAt: NOW - DAY },
+    { id: 2, key: 'contract:11:complete', type: 'contract_complete', status: 'failed', step: 'money', error: 'reversal_failed', createdAt: NOW - DAY, updatedAt: NOW - DAY }],
   config: { currency: '$', contractTypes: ['player_sale', 'dealer_purchase', 'dealer_sale', 'consignment', 'consignment_cancel'], contractStatuses: ['pending_signature', 'completed', 'cancelled', 'superseded', 'expired'], movementTypes: [] },
 };
 
@@ -210,6 +211,15 @@ const handshake = (): Handshake => ({
     currency: '$',
     playerDistance: 3,
   },
+});
+
+const receptionistSnapshot = (): DealerSnapshot => ({
+  ...dealerSnapshot,
+  dealer: { ...dealerSnapshot.dealer, balance: undefined as unknown as number },
+  me: { ...dealerSnapshot.me, role: 'receptionist' },
+  permissions: { view_inventory: true, open_requests: true, view_contracts: true },
+  report: undefined,
+  finance: undefined,
 });
 
 export const previewView = (): View => {
@@ -258,10 +268,12 @@ export async function mockRequest<T>(operation: string, payload: unknown): Promi
       return { dealer: { id: 1, name: 'Premium Motors', description: 'Vehículos deportivos y de lujo seleccionados.', logo: '', accent: '#8b6cff' }, items: inventoryItems, open: true, autoSaleEnabled: true, autoBuyEnabled: true, autoSale: { enabled: true, discountPercent: 0, maxOwned: 0 }, autoBuy: { enabled: true, maxPrice: 150000 } } as T;
     case 'getDealerCatalogItem': {
       const found = inventoryItems.find((item) => item.id === Number(body.inventoryId)) || inventoryItems[0];
-      return { ...found, dealer: { id: 1, name: 'Premium Motors', description: 'Vehículos deportivos y de lujo seleccionados.', logo: '', accent: '#8b6cff' }, autoSale: true, display: settings.display, open: true } as T;
+      found.vehicle = { ...found.vehicle, engineCondition: 'excellent', bodyCondition: 'excellent' };
+      return { ...found, autoSalePrice: found.listedPrice, autoSaleMethod: 'bank', dealer: { id: 1, name: 'Premium Motors', description: 'Vehículos deportivos y de lujo seleccionados.', logo: '', accent: '#8b6cff' }, autoSale: true, display: settings.display, open: true } as T;
     }
     case 'dealerSnapshot':
-      return dealerSnapshot as T;
+      // ?role=receptionist previews the panel of a position that manages neither money nor deals.
+      return (params.get('role') === 'receptionist' ? receptionistSnapshot() : dealerSnapshot) as T;
     case 'dealerInventory':
       return { items: inventoryItems, total: inventoryItems.length } as T;
     case 'dealerInventoryDetail':
@@ -303,7 +315,7 @@ export async function mockRequest<T>(operation: string, payload: unknown): Promi
     case 'getExhibition':
       return { dealers: [], currency: '$', showroomDistance: 12 } as T;
     case 'autoBuyQuote':
-      return { dealerId: 1, dealerName: 'Premium Motors', estimate: vehicle(5, 'KL77MN', 'baller', 'Gallivanter Baller', 'suv').valuation, offer: 100000, maxPrice: 150000, accepted: true } as T;
+      return { dealerId: 1, dealerName: 'Premium Motors', estimate: vehicle(5, 'KL77MN', 'baller', 'Gallivanter Baller', 'suv').valuation, offer: 100000, accepted: true } as T;
     case 'placementStart':
       return {} as T;
     case 'close':

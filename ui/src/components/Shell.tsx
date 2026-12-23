@@ -43,6 +43,14 @@ export interface NavItem {
   badge?: number;
 }
 
+/** Entry into another panel (business, administration), kept apart from the sections of this one. */
+export interface PanelLink {
+  id: string;
+  labelKey: string;
+  icon: keyof typeof ICONS;
+  onOpen: () => void;
+}
+
 interface ShellProps {
   brand: Brand;
   subtitleKey?: string;
@@ -57,6 +65,7 @@ interface ShellProps {
   variant?: 'player' | 'workspace';
   children: ReactNode;
   context?: ReactNode;
+  panels?: PanelLink[];
 }
 
 export function BrandMark({ brand }: { brand: Brand }) {
@@ -77,7 +86,7 @@ export function BrandName({ brand }: { brand: Brand }) {
   );
 }
 
-export function Shell({ brand, subtitleKey, title, description, actions, nav, active, onNav, onHelp, helpEnabled, variant = 'workspace', children, context }: ShellProps) {
+export function Shell({ brand, subtitleKey, title, description, actions, nav, active, onNav, onHelp, helpEnabled, variant = 'workspace', children, context, panels }: ShellProps) {
   const sidebar = (
     <aside className="ns-sidebar">
       {variant === 'workspace' && (
@@ -105,6 +114,20 @@ export function Shell({ brand, subtitleKey, title, description, actions, nav, ac
           </button>
         )}
       </nav>
+      {panels && panels.length > 0 && (
+        <nav className="vx-panel-links" aria-label={t('ui.other_panels')}>
+          <span className="ns-nav-label">{t('ui.other_panels')}</span>
+          {panels.map((panel) => {
+            const Icon = ICONS[panel.icon] || Layers;
+            return (
+              <button key={panel.id} className="ns-nav" onClick={panel.onOpen}>
+                <Icon className="ns-icon" />
+                <span>{t(panel.labelKey)}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <div className="ns-signature">
         {brand.name}
         {brand.accentName ? <span>{brand.accentName}</span> : null}

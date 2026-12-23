@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CarFront, MapPin, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { t } from '@/services/i18n';
+import { CATEGORIES } from '@/lib/categories';
 import { call, openHelp, session, showKey } from '@/stores/session';
 import {
   addSlotManual, createDealer, creator, disableDealer, duplicateDealer, enableDealer, loadCreator, patchCommission, patchEditing,
   patchSettings, publishDealer, removeSlot, resetCreator, saveDraft, selectDealer, setTab, startPlacement, updateSlot,
 } from '@/stores/creator';
+import { AccentField, LogoField } from '@/components/BrandFields';
 import { EmptyState, Loading, StatusTag } from '@/components/Primitives';
 import { Shell, type NavItem } from '@/components/Shell';
 import type { PageProps } from '@/types/page';
 import type { CommissionRule, DealerSettings } from '@/types/api';
 
-const CATEGORIES = ['compact', 'sedan', 'suv', 'coupe', 'muscle', 'sports_classic', 'sports', 'super', 'motorcycle', 'offroad', 'van', 'utility', 'industrial', 'service', 'emergency', 'commercial', 'other'];
 
 const EDITOR_TABS: NavItem[] = [
   { id: 'general', labelKey: 'creator.tab_general', icon: 'Store' },
@@ -40,10 +41,15 @@ export function CreatorPage({ config }: PageProps) {
   const [coordsText, setCoordsText] = useState('');
   const [attentionText, setAttentionText] = useState('');
   const [model, setModel] = useState('');
+  const [leaving, setLeaving] = useState<'list' | 'admin' | null>(null);
 
   useEffect(() => {
     void loadCreator();
   }, []);
+
+  useEffect(() => {
+    if (!dirty) setLeaving(null);
+  }, [dirty]);
 
   useEffect(() => {
     if (context?.dealerId && data) selectDealer(context.dealerId);
@@ -87,6 +93,22 @@ export function CreatorPage({ config }: PageProps) {
     showKey('notify.coords_applied');
   };
 
+  const leave = (target: 'list' | 'admin') => {
+    setLeaving(null);
+    if (target === 'list') {
+      selectDealer(null);
+      return;
+    }
+    resetCreator();
+    session.set({ view: 'admin' });
+  };
+
+  /** Leaving the editor drops unsaved edits, so it asks first. */
+  const requestLeave = (target: 'list' | 'admin') => {
+    if (dirty) setLeaving(target);
+    else leave(target);
+  };
+
   const place = () => {
     const chosen = model.trim().toLowerCase();
     if (!chosen) {
@@ -102,18 +124,26 @@ export function CreatorPage({ config }: PageProps) {
       case 'general':
         return (
           <div className="ns-panel ns-stack-sm">
-            <div className="ns-panel-head"><h3>{t('creator.tab_general')}</h3></div>
-            <div className="vx-form-grid">
-              <label className="ns-field">{t('dealer.field_name')}<input className="ns-input" type="text" maxLength={80} value={editing.name} onChange={(event) => patchEditing({ name: event.target.value })} /></label>
-              <label className="ns-field">{t('dealer.field_accent')}<input className="ns-input" type="text" maxLength={16} placeholder={t('placeholder.color')} value={editing.accent} onChange={(event) => patchEditing({ accent: event.target.value })} /></label>
-              <label className="ns-field">{t('dealer.field_logo')}<input className="ns-input" type="text" maxLength={255} value={editing.logo} onChange={(event) => patchEditing({ logo: event.target.value })} /></label>
-              <label className="ns-field">{t('creator.field_society')}<input className="ns-input" type="text" maxLength={64} value={editing.society} onChange={(event) => patchEditing({ society: event.target.value })} /></label>
-              <label className="ns-field">{t('creator.field_society_account')}<input className="ns-input" type="text" maxLength={64} value={editing.societyAccount} onChange={(event) => patchEditing({ societyAccount: event.target.value })} /></label>
-              <label className="ns-field">{t('creator.field_owner_id')}<input className="ns-input" type="text" maxLength={64} value={editing.ownerIdentifier || ''} onChange={(event) => patchEditing({ ownerIdentifier: event.target.value || null })} /></label>
-              <label className="ns-field">{t('creator.field_owner_name')}<input className="ns-input" type="text" maxLength={100} value={editing.ownerName} onChange={(event) => patchEditing({ ownerName: event.target.value })} /></label>
-              <label className="ns-field">{t('creator.field_manager_id')}<input className="ns-input" type="text" maxLength={64} value={editing.managerIdentifier || ''} onChange={(event) => patchEditing({ managerIdentifier: event.target.value || null })} /></label>
-              <label className="ns-field" style={{ gridColumn: '1 / -1' }}>{t('dealer.field_description')}<textarea className="ns-input" maxLength={600} value={editing.description} onChange={(event) => patchEditing({ description: event.target.value })} /></label>
-            </div>
+            <section className="vx-form-section ns-stack-sm">
+              <div className="ns-panel-head"><h3>{t('creator.group_brand')}</h3></div>
+              <div className="vx-form-grid vx-form-grid-top">
+                <label className="ns-field">{t('dealer.field_name')}<input className="ns-input" type="text" maxLength={80} value={editing.name} onChange={(event) => patchEditing({ name: event.target.value })} /></label>
+                <AccentField value={editing.accent} onChange={(accent) => patchEditing({ accent })} />
+                <LogoField value={editing.logo} onChange={(logo) => patchEditing({ logo })} />
+              </div>
+              <label className="ns-field">{t('dealer.field_description')}<textarea className="ns-input" maxLength={600} value={editing.description} onChange={(event) => patchEditing({ description: event.target.value })} /></label>
+            </section>
+            <section className="vx-form-section ns-stack-sm">
+              <div className="ns-panel-head"><h3>{t('creator.group_ownership')}</h3></div>
+              <p className="ns-meta">{t('creator.ownership_hint')}</p>
+              <div className="vx-form-grid">
+                <label className="ns-field">{t('creator.field_owner_name')}<input className="ns-input" type="text" maxLength={100} value={editing.ownerName} onChange={(event) => patchEditing({ ownerName: event.target.value })} /></label>
+                <label className="ns-field">{t('creator.field_owner_id')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.ownerIdentifier || ''} onChange={(event) => patchEditing({ ownerIdentifier: event.target.value || null })} /></label>
+                <label className="ns-field">{t('creator.field_manager_id')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.managerIdentifier || ''} onChange={(event) => patchEditing({ managerIdentifier: event.target.value || null })} /></label>
+                <label className="ns-field">{t('creator.field_society')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.society} onChange={(event) => patchEditing({ society: event.target.value })} /></label>
+                <label className="ns-field">{t('creator.field_society_account')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.societyAccount} onChange={(event) => patchEditing({ societyAccount: event.target.value })} /></label>
+              </div>
+            </section>
           </div>
         );
       case 'location':
@@ -287,7 +317,7 @@ export function CreatorPage({ config }: PageProps) {
             <div className="ns-panel-head"><h3>{t('creator.tab_publish')}</h3></div>
             <dl className="vx-facts">
               <div className="vx-fact"><dt>{t('dealer.col_status')}</dt><dd>{selectedDealer ? t(`status.dealer.${selectedDealer.raw.status}`) : '—'}</dd></div>
-              <div className="vx-fact"><dt>{t('creator.slot_state')}</dt><dd>{slots.length}</dd></div>
+              <div className="vx-fact"><dt>{t('admin.col_slots')}</dt><dd>{slots.length}</dd></div>
               <div className="vx-fact"><dt>{t('creator.unsaved_changes')}</dt><dd>{dirty ? t('ui.yes') : t('ui.no')}</dd></div>
               <div className="vx-fact"><dt>{t('creator.owner_required')}</dt><dd>{editing.ownerIdentifier ? editing.ownerIdentifier : t('creator.owner_missing')}</dd></div>
               <div className="vx-fact"><dt>{t('creator.attention_required')}</dt><dd>{editing.attention ? t('ui.yes') : t('ui.no')}</dd></div>
@@ -338,7 +368,7 @@ export function CreatorPage({ config }: PageProps) {
               </div>
               <p className="ns-meta">{dealer.raw.description || t('dealers.no_description')}</p>
               <dl className="vx-facts">
-                <div className="vx-fact"><dt>{t('creator.slot_state')}</dt><dd>{dealer.slots.length}</dd></div>
+                <div className="vx-fact"><dt>{t('admin.col_slots')}</dt><dd>{dealer.slots.length}</dd></div>
                 <div className="vx-fact"><dt>{t('admin.col_inventory')}</dt><dd>{dealer.summary.inventory?.active ?? 0}</dd></div>
                 <div className="vx-fact"><dt>{t('admin.col_owner')}</dt><dd>{dealer.raw.ownerName || '—'}</dd></div>
                 <div className="vx-fact"><dt>{t('creator.unsaved_changes')}</dt><dd>{dealer.raw.hasDraft ? t('ui.yes') : t('ui.no')}</dd></div>
@@ -369,13 +399,13 @@ export function CreatorPage({ config }: PageProps) {
       actions={
         <>
           {dirty && <StatusTag domain="generic" status="pending" label={t('creator.unsaved_changes')} />}
-          <button className="ns-button ns-button-sm" onClick={() => { resetCreator(); session.set({ view: 'admin' }); }}>{t('ui.back_to_admin')}</button>
+          <button className="ns-button ns-button-sm" onClick={() => requestLeave('admin')}>{t('ui.back_to_admin')}</button>
         </>
       }
       nav={nav}
       active={selectedId ? tab : 'list'}
       onNav={(id) => {
-        if (id === 'list') { selectDealer(null); return; }
+        if (id === 'list') { requestLeave('list'); return; }
         setTab(id);
       }}
       helpEnabled={config.help.enabled}
@@ -388,6 +418,17 @@ export function CreatorPage({ config }: PageProps) {
       )}
       {selectedId && editing ? (
         <div className="vx-page">
+          {leaving && dirty && (
+            <div className="ns-panel ns-stack-sm" role="alertdialog" aria-label={t('creator.leave_title')}>
+              <div className="ns-panel-head"><h3>{t('creator.leave_title')}</h3><span className="ns-meta">{t('creator.leave_hint')}</span></div>
+              <div className="vx-inline ns-actions-start">
+                <button className="ns-button ns-button-primary" disabled={busy} onClick={() => void saveDraft().then((ok) => { if (ok) leave(leaving); })}>{t('creator.save_draft')}</button>
+                <button className="ns-button ns-button-danger" disabled={busy} onClick={() => leave(leaving)}>{t('creator.leave_discard')}</button>
+                {/* Focusing the safe choice also scrolls the warning into view when the form was scrolled down. */}
+                <button className="ns-button" autoFocus onClick={() => setLeaving(null)}>{t('creator.leave_stay')}</button>
+              </div>
+            </div>
+          )}
           {tab !== 'publish' && (
             <div className="ns-toolbar">
               <span className="ns-meta">{t('creator.editing_hint')}</span>

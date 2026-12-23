@@ -1,10 +1,13 @@
-import { useState, type CSSProperties } from 'react';
-import { ArrowLeft, BadgeDollarSign, Bell, CalendarClock, CarFront, Check, Store } from 'lucide-react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { ArrowLeft, BadgeDollarSign, Bell, CarFront, Check, Store, X } from 'lucide-react';
 import { t } from '@/services/i18n';
-import { dateTime, money, percent } from '@/lib/format';
+import { km, money, percent } from '@/lib/format';
 import { EmptyState, StatusTag } from '@/components/Primitives';
 import { VehicleCard } from '@/components/VehicleCard';
 import { VehicleImage } from '@/components/VehicleImage';
+import { ConditionMeter, ModsList } from '@/components/VehicleSpecs';
+import { CATEGORIES } from '@/lib/categories';
+import { DEFAULT_CATALOG_FILTERS, type CatalogFilters } from '@/stores/player';
 import type { AutoBuyQuote, CatalogItem, CatalogResponse, DealerSummary } from '@/types/api';
 
 export function Dealers({ dealers, onOpen }: { dealers: DealerSummary[]; onOpen: (dealerId: number) => void }) {
@@ -52,8 +55,8 @@ export function Dealers({ dealers, onOpen }: { dealers: DealerSummary[]; onOpen:
 
 interface CatalogProps {
   catalog: CatalogResponse;
-  filters: { search: string; sort: string; category: string };
-  onFilters: (filters: Partial<{ search: string; sort: string; category: string }>) => void;
+  filters: CatalogFilters;
+  onFilters: (filters: Partial<CatalogFilters>) => void;
   onBack: () => void;
   onOpenItem: (dealerId: number, inventoryId: number) => void;
   onAttention: (dealerId: number) => void;
@@ -63,6 +66,23 @@ interface CatalogProps {
 
 export function Catalog({ catalog, filters, onFilters, onBack, onOpenItem, onAttention, onAutoBuy, busy }: CatalogProps) {
   const dealer = catalog.dealer;
+  const [search, setSearch] = useState(filters.search);
+  const [maxPrice, setMaxPrice] = useState(filters.maxPrice);
+  const filtered = search !== '' || maxPrice !== '' || filters.category !== '';
+
+  // Typed filters wait for a pause so the server gets one request, not one per key.
+  useEffect(() => {
+    if (search === filters.search && maxPrice === filters.maxPrice) return undefined;
+    const id = setTimeout(() => onFilters({ search, maxPrice }), 300);
+    return () => clearTimeout(id);
+  }, [search, maxPrice, filters.search, filters.maxPrice, filters.category, filters.sort]);
+
+  const clearFilters = () => {
+    setSearch('');
+    setMaxPrice('');
+    onFilters({ ...DEFAULT_CATALOG_FILTERS, sort: filters.sort });
+  };
+
   return (
     <div className="vx-page">
       <div className="vx-inline">
@@ -93,21 +113,29 @@ export function Catalog({ catalog, filters, onFilters, onBack, onOpenItem, onAtt
       )}
 
       <div className="ns-toolbar">
-        <input className="ns-input ns-search" type="search" placeholder={t('dealers.search_placeholder')} value={filters.search} onChange={(event) => onFilters({ search: event.target.value })} aria-label={t('dealers.search_placeholder')} />
+        <input className="ns-input ns-search" type="search" maxLength={64} placeholder={t('dealers.search_placeholder')} value={search} onChange={(event) => setSearch(event.target.value)} aria-label={t('dealers.search_placeholder')} />
         <div className="vx-inline">
-          <select className="ns-input vx-select-md" value={filters.category} onChange={(event) => onFilters({ category: event.target.value })} aria-label={t('dealers.filter_category')}>
+          <input className="ns-input vx-input-price" type="number" min={1} step={1000} placeholder={t('dealers.max_price')} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} aria-label={t('dealers.max_price')} />
+          <select className="ns-input vx-select-md" value={filters.category} onChange={(event) => onFilters({ category: event.target.value, search, maxPrice })} aria-label={t('dealers.filter_category')}>
             <option value="">{t('dealers.all_categories')}</option>
-            {['compact', 'sedan', 'suv', 'coupe', 'muscle', 'sports', 'super', 'motorcycle', 'offroad', 'van', 'other'].map((category) => (
+            {CATEGORIES.map((category) => (
               <option key={category} value={category}>{t(`category.${category}`)}</option>
             ))}
           </select>
-          <select className="ns-input vx-select-md" value={filters.sort} onChange={(event) => onFilters({ sort: event.target.value })} aria-label={t('dealers.sort')}>
+          <select className="ns-input vx-select-md" value={filters.sort} onChange={(event) => onFilters({ sort: event.target.value, search, maxPrice })} aria-label={t('dealers.sort')}>
             <option value="newest">{t('dealers.sort_newest')}</option>
             <option value="price_asc">{t('dealers.sort_price_asc')}</option>
             <option value="price_desc">{t('dealers.sort_price_desc')}</option>
             <option value="oldest">{t('dealers.sort_oldest')}</option>
           </select>
         </div>
+      </div>
+
+      <div className="vx-result-bar" role="status">
+        <span>{t('dealers.results', { count: catalog.items.length })}</span>
+        {filtered && (
+          <button className="ns-button ns-button-sm ns-button-ghost" onClick={clearFilters}><X className="ns-icon" /> {t('dealers.clear_filters')}</button>
+        )}
       </div>
 
       {catalog.items.length === 0 ? (
@@ -133,17 +161,22 @@ export function Catalog({ catalog, filters, onFilters, onBack, onOpenItem, onAtt
 
 interface CatalogItemProps {
   item: CatalogItem;
+  wallet: { bank: number; cash: number };
   busy: boolean;
   onBack: () => void;
   onBuy: (dealerId: number, inventoryId: number) => void;
   onAttention: (dealerId: number) => void;
 }
 
-export function CatalogItemView({ item, busy, onBack, onBuy, onAttention }: CatalogItemProps) {
+export function CatalogItemView({ item, wallet, busy, onBack, onBuy, onAttention }: CatalogItemProps) {
   const [confirming, setConfirming] = useState(false);
   const vehicle = item.vehicle;
   const valuation = item.valuation;
   const canBuy = item.autoSale && item.open && (item.status === 'available' || item.status === 'consignment');
+  // The server decides what is charged; the sheet only shows it.
+  const charge = canBuy ? item.autoSalePrice ?? item.listedPrice : item.listedPrice;
+  const account = item.autoSaleMethod === 'cash' ? 'cash' : 'bank';
+  const shortfall = canBuy ? Math.max(0, charge - wallet[account]) : 0;
   return (
     <div className="vx-page">
       <div className="vx-inline">
@@ -168,8 +201,9 @@ export function CatalogItemView({ item, busy, onBack, onBuy, onAttention }: Cata
           </div>
           <div className="vx-price-row">
             <div className="vx-price">
-              <small>{t('contract.field.agreed_price')}</small>
-              {money(item.listedPrice)}
+              <small>{t('dealers.sale_price')}</small>
+              {money(charge)}
+              {charge < item.listedPrice && <s className="vx-price-was">{money(item.listedPrice)}</s>}
             </div>
             <div className="vx-align-end">
               <StatusTag domain="schedule" status={item.open ? 'open' : 'closed'} />
@@ -182,16 +216,21 @@ export function CatalogItemView({ item, busy, onBack, onBuy, onAttention }: Cata
               <div>
                 <strong>{t('dealers.auto_sale_title')}</strong>
                 <span>{t('dealers.auto_sale_body')}</span>
+                <span className="vx-balance" data-short={shortfall > 0 || undefined}>
+                  {shortfall > 0
+                    ? t('dealers.shortfall', { amount: money(shortfall), account: t(`payment.${account}`) })
+                    : t('dealers.balance_after', { amount: money(wallet[account] - charge), account: t(`payment.${account}`) })}
+                </span>
               </div>
               {confirming ? (
                 <div className="ns-actions">
                   <button className="ns-button ns-button-sm" disabled={busy} onClick={() => setConfirming(false)}>{t('ui.cancel')}</button>
-                  <button className="ns-button ns-button-sm ns-button-primary" disabled={busy} onClick={() => onBuy(item.dealerId, item.id)}>
-                    <Check className="ns-icon" /> {t('dealers.confirm_buy', { price: money(item.listedPrice) })}
+                  <button className="ns-button ns-button-sm ns-button-primary" disabled={busy || shortfall > 0} onClick={() => { setConfirming(false); onBuy(item.dealerId, item.id); }}>
+                    <Check className="ns-icon" /> {t('dealers.confirm_buy', { price: money(charge) })}
                   </button>
                 </div>
               ) : (
-                <button className="ns-button ns-button-primary" disabled={busy} onClick={() => setConfirming(true)}>
+                <button className="ns-button ns-button-primary" disabled={busy || shortfall > 0} onClick={() => setConfirming(true)}>
                   <BadgeDollarSign className="ns-icon" /> {t('dealers.buy_now')}
                 </button>
               )}
@@ -212,25 +251,22 @@ export function CatalogItemView({ item, busy, onBack, onBuy, onAttention }: Cata
 
       <dl className="vx-facts">
         <div className="vx-fact"><dt>{t('vehicle.color')}</dt><dd>{vehicle.color || t('ui.not_available')}</dd></div>
-        <div className="vx-fact"><dt>{t('vehicle.mileage')}</dt><dd>{vehicle.mileage !== undefined && vehicle.mileage !== null ? `${vehicle.mileage} km` : t('ui.not_available')}</dd></div>
-        <div className="vx-fact"><dt>{t('vehicle.engine')}</dt><dd>{vehicle.engineHealth !== undefined ? `${Math.round(vehicle.engineHealth)}%` : t('ui.not_available')}<small>{t(`condition.${vehicle.engineCondition || 'unknown'}`)}</small></dd></div>
-        <div className="vx-fact"><dt>{t('vehicle.body')}</dt><dd>{vehicle.bodyHealth !== undefined ? `${Math.round(vehicle.bodyHealth)}%` : t('ui.not_available')}<small>{t(`condition.${vehicle.bodyCondition || 'unknown'}`)}</small></dd></div>
+        <div className="vx-fact"><dt>{t('vehicle.mileage')}</dt><dd>{vehicle.mileage !== undefined && vehicle.mileage !== null ? km(vehicle.mileage) : t('ui.not_available')}</dd></div>
         <div className="vx-fact"><dt>{t('vehicle.category')}</dt><dd>{t(`category.${vehicle.category || 'other'}`)}</dd></div>
         <div className="vx-fact"><dt>{t('vehicle.registration')}</dt><dd>{t(`status.registration.${vehicle.registrationStatus || 'active'}`)}</dd></div>
       </dl>
 
       <div className="vx-split vx-split-even">
-        <div className="ns-panel ns-stack-sm">
-          <div className="ns-panel-head"><h3>{t('vehicle.mods_title')}</h3></div>
-          {vehicle.mods && Object.keys(vehicle.mods).length > 0 ? (
-            <div className="vx-chips">
-              {Object.entries(vehicle.mods).filter(([, value]) => (typeof value === 'number' && value > 0) || value === true).map(([key, value]) => (
-                <span className="vx-chip" key={key}>{key}{typeof value === 'number' && value > 1 ? ` · ${value}` : ''}</span>
-              ))}
-            </div>
-          ) : (
-            <p className="vx-muted">{t('vehicle.no_mods')}</p>
-          )}
+        <div className="vx-stack">
+          <div className="ns-panel ns-stack-sm">
+            <div className="ns-panel-head"><h3>{t('vehicle.condition_title')}</h3></div>
+            <ConditionMeter value={vehicle.engineHealth} label={t('vehicle.engine')} />
+            <ConditionMeter value={vehicle.bodyHealth} label={t('vehicle.body')} />
+          </div>
+          <div className="ns-panel ns-stack-sm">
+            <div className="ns-panel-head"><h3>{t('vehicle.mods_title')}</h3></div>
+            <ModsList mods={vehicle.mods} />
+          </div>
         </div>
         <div className="ns-panel ns-stack-sm">
           <div className="ns-panel-head">
@@ -381,7 +417,7 @@ export function Sell({ dealers, vehicles, nearby, selectedVehicleId, targetSrc, 
               </button>
               {quote && (
                 <span className="vx-muted">
-                  {t('sell.quote_result', { dealer: quote.dealerName, offer: money(quote.offer), max: money(quote.maxPrice) })}
+                  {t('sell.quote_result', { dealer: quote.dealerName, offer: money(quote.offer) })}
                 </span>
               )}
             </div>
@@ -402,5 +438,3 @@ export function Sell({ dealers, vehicles, nearby, selectedVehicleId, targetSrc, 
     </div>
   );
 }
-
-export { CalendarClock };

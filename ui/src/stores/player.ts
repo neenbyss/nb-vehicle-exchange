@@ -88,9 +88,23 @@ export async function openContract(contractId: number): Promise<void> {
   });
 }
 
-export async function openCatalog(dealerId: number, filters: Record<string, unknown> = {}): Promise<void> {
+export interface CatalogFilters {
+  search: string;
+  sort: string;
+  category: string;
+  maxPrice: string;
+}
+
+export const DEFAULT_CATALOG_FILTERS: CatalogFilters = { search: '', sort: 'newest', category: '', maxPrice: '' };
+
+export async function openCatalog(dealerId: number, filters: CatalogFilters = DEFAULT_CATALOG_FILTERS): Promise<void> {
+  const maxPrice = Math.floor(Number(filters.maxPrice));
+  const payload = {
+    dealerId, search: filters.search.trim(), sort: filters.sort, category: filters.category,
+    ...(maxPrice > 0 ? { maxPrice } : {}),
+  };
   await guarded(async () => {
-    const catalog = await call<CatalogResponse>('listDealerCatalog', { dealerId, ...filters });
+    const catalog = await call<CatalogResponse>('listDealerCatalog', payload);
     player.set({ catalog, screen: 'catalog', catalogItem: null });
   });
 }
@@ -210,15 +224,9 @@ export async function autoBuyVehicle(vehicleId: number, dealerId: number): Promi
   await guarded(async () => {
     await call('autoBuyVehicle', { vehicleId, dealerId });
     showKey('notify.auto_buy_done');
-    player.set({ quote: null });
-    await afterMutation(async () => {
-      const current = player.get();
-      if (current.selectedVehicle) {
-        const detail = await call<Vehicle>('getVehicle', { vehicleId: current.selectedVehicle.id });
-        const history = await call<HistoryData>('getHistory', { vehicleId: current.selectedVehicle.id });
-        player.set({ selectedVehicle: detail, history });
-      }
-    });
+    // The vehicle now belongs to the dealership, so its private file is no longer available to this player.
+    player.set({ quote: null, selectedVehicle: null, history: null });
+    await afterMutation();
   });
 }
 
