@@ -47,6 +47,7 @@ function CatalogService:decorateVehicle(vehicle)
     if not vehicle then return nil end
     local copy = {}
     for key, value in pairs(vehicle) do copy[key] = value end
+    copy.mods = VehicleRules.upgrades(vehicle.mods)
     copy.modelLabel = vehicle.modelLabel or self:label(vehicle.model)
     copy.photo = self:photo(vehicle.model, vehicle.photoUrl)
     copy.category = vehicle.category or self:category(vehicle.model)

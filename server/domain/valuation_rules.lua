@@ -84,7 +84,7 @@ function ValuationRules.estimate(input, dealerValuation)
         limitations[#limitations + 1] = 'missing_mileage'
     end
 
-    local modsCount = countMods(input.mods)
+    local modsCount = countMods(VehicleRules.upgrades(input.mods))
     local modsConfig = config.mods or {}
     local modCap = (modsConfig.maxBonus or 0.25)
     local counted = modsConfig.counted or {}

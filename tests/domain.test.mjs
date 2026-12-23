@@ -389,6 +389,35 @@ test('dealership rules: settings, schedule, purchase and sale checks', async () 
   });
 });
 
+test('vehicle upgrades: garage property dumps are reduced to real modifications', async () => {
+  await withLua((run) => {
+    run(`
+      -- Shape of ox_lib vehicle properties: -1 is stock, wheels is the wheel type, the rest is noise.
+      local props = { modEngine = 0, modBrakes = -1, modTransmission = 2, modTurbo = true, modXenon = false,
+        wheels = 7, color1 = 12, fuelLevel = 65, bodyHealth = 1000, modFrontWheels = -1, modSpoilers = 3 }
+      local mods = VehicleRules.upgrades(props)
+      assertEq(mods.engine, 1, 'mod index 0 is level 1')
+      assertEq(mods.transmission, 3, 'level from index')
+      assertEq(mods.turbo, true, 'toggle mod')
+      assertEq(mods.body, true, 'body kit detected')
+      assertEq(mods.brakes, nil, 'stock brakes are not a mod')
+      assertEq(mods.wheels, nil, 'wheel type alone is not a mod')
+      assertEq(mods.color1, nil, 'paint is not a mod')
+      assertEq(mods.fuelLevel, nil, 'fuel is not a mod')
+
+      local canonical = { engine = 2, brakes = 1 }
+      assertEq(VehicleRules.upgrades(canonical), canonical, 'already reduced tables pass through')
+      assertEq(VehicleRules.upgrades(nil), nil, 'unknown stays unknown')
+
+      local stock = ValuationRules.estimate({ model = 'adder', class = 7, engineHealth = 100, bodyHealth = 100, mileage = 0,
+        mods = { modEngine = -1, wheels = 7, color1 = 3 } })
+      assertEq(stock.breakdown.modsBonusPercent, 0, 'a stock car earns no bonus')
+      local tuned = ValuationRules.estimate({ model = 'adder', class = 7, engineHealth = 100, bodyHealth = 100, mileage = 0, mods = props })
+      assertTrue(tuned.value > stock.value, 'installed upgrades raise the estimate')
+    `);
+  });
+});
+
 test('vehicle rules: sell eligibility and garage mapping', async () => {
   await withLua((run) => {
     run(`

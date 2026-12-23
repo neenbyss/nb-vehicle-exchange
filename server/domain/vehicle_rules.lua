@@ -25,6 +25,52 @@ local function clampPercent(value)
     return math.max(0, math.min(100, value))
 end
 
+-- Garage adapters store the whole vehicle property table (colors, fuel, wheel type...); only these are upgrades.
+local UPGRADE_PROPS = {
+    engine = 'modEngine', brakes = 'modBrakes', transmission = 'modTransmission',
+    suspension = 'modSuspension', armor = 'modArmor', turbo = 'modTurbo', wheels = 'modFrontWheels',
+}
+local BODY_PROPS = {
+    'modSpoilers', 'modFrontBumper', 'modRearBumper', 'modSideSkirt', 'modExhaust', 'modFrame',
+    'modGrille', 'modHood', 'modFender', 'modRightFender', 'modRoof',
+}
+
+local function isVehicleProps(mods)
+    if mods.plate ~= nil or mods.model ~= nil then return true end
+    for _, prop in pairs(UPGRADE_PROPS) do
+        if mods[prop] ~= nil then return true end
+    end
+    for _, prop in ipairs(BODY_PROPS) do
+        if mods[prop] ~= nil then return true end
+    end
+    return false
+end
+
+---Reduces stored vehicle properties to installed upgrades: { engine = level, turbo = true, ... }.
+---A table that is not a property dump is already in that shape and is returned unchanged.
+---@param mods table|nil
+---@return table|nil
+function VehicleRules.upgrades(mods)
+    if type(mods) ~= 'table' or not isVehicleProps(mods) then return mods end
+    local installed = {}
+    for name, prop in pairs(UPGRADE_PROPS) do
+        local value = mods[prop]
+        if value == true then
+            installed[name] = true
+        -- Mod indexes start at 0 and -1 means stock.
+        elseif type(value) == 'number' and value >= 0 then
+            installed[name] = name == 'wheels' and true or math.floor(value) + 1
+        end
+    end
+    for _, prop in ipairs(BODY_PROPS) do
+        if type(mods[prop]) == 'number' and mods[prop] >= 0 then
+            installed.body = true
+            break
+        end
+    end
+    return installed
+end
+
 ---Maps a garage adapter unit into the registry columns.
 ---@param unit table
 ---@return table

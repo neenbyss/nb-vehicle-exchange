@@ -813,7 +813,7 @@ function NegotiationService:decorate(negotiation, viewerIdentifier)
             modelLabel = vehicle.modelLabel or self.catalog:label(vehicle.model),
             photo = self.catalog:photo(vehicle.model, vehicle.photoUrl), category = vehicle.category,
             color = vehicle.color, mileage = vehicle.mileage, engineHealth = vehicle.engineHealth,
-            bodyHealth = vehicle.bodyHealth, mods = vehicle.mods,
+            bodyHealth = vehicle.bodyHealth, mods = VehicleRules.upgrades(vehicle.mods),
         } or nil,
         offers = self.negotiations.offers(negotiation.id),
         effectiveStatus = Rules.effectiveNegotiationStatus(negotiation, now()),
