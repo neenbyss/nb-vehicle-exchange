@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./tests/browser',workers:2,use:{baseURL:'http://127.0.0.1:31831',launchOptions:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}},projects:[{name:'720p',use:{viewport:{width:1280,height:720}}},{name:'1080p',use:{viewport:{width:1920,height:1080}}},{name:'wide',use:{viewport:{width:2560,height:1080}}}],webServer:{command:'npm run dev -- --host 127.0.0.1 --port 31831 --strictPort',url:'http://127.0.0.1:31831',reuseExistingServer:false}});

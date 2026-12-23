@@ -1,0 +1,13 @@
+{
+  "template": "neenbyss/nb-resource-template",
+  "version": "0.5.1",
+  "resource": "nb-vehicle-exchange",
+  "capabilities": {
+    "ui": true,
+    "admin": true,
+    "sql": true,
+    "inventory": false,
+    "interactions": true
+  },
+  "framework": "auto"
+}

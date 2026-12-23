@@ -1,0 +1,74 @@
+---
+title: Common errors
+description: Frequent nb-vehicle-exchange symptoms, their cause and how to fix them.
+resource: nb-vehicle-exchange
+version: 1.0.0
+page: problemas
+---
+
+# Common errors
+
+Check the server console and the client console (F8) first.
+
+## Quick fixes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `/vehicle-exchange-admin` answers **You do not have permission**. | Your license lacks `nb_vehicle_exchange.admin`. | Review the lines in [Grant permissions](instalacion.md) and restart the server. |
+| The tablet does not open. | `ox_lib` is missing or the resource started before the framework. | Put `ensure ox_lib` and the framework before `ensure nb-vehicle-exchange`. |
+| A sale fails with **The garage did not answer**. | The garage did not start or its table lacks the expected columns. | Check the garage line in `vehicle-exchange-status` and review the console. |
+| A vehicle does not appear in **My vehicles**. | Its plate is not registered and was not found in the garage. | Press **Sync garage** or incorporate it from administration. |
+| **Pay commissions** fails with **There are not enough funds**. | The business account does not cover the commission. | Add funds or pay fewer commissions at once. |
+| Automatic sale is not offered. | It is disabled or outside its schedule. | Enable it in the business settings and review its time range. |
+
+## Detailed fixes
+
+### The dealership does not appear to players
+
+**Cause:** the establishment is still a draft or is disabled.
+
+1. Open `/vehicle-exchange-creator`.
+2. Check that the status is published and that it has a holder assigned.
+3. If it was disabled, press `Enable`.
+
+**Check:** the dealership appears in `Dealerships` on a player's tablet.
+
+### The employee cannot open the business panel
+
+**Cause:** they have no record in that dealership, or they are suspended or dismissed.
+
+1. Open `/vehicle-exchange-dealer` as the business holder.
+2. Enter `Employees` and review the player's status.
+3. If missing, hire them with access permission; if suspended or dismissed, reactivate them or hire them again.
+
+**Check:** the employee opens `/vehicle-exchange-dealer` and sees their role.
+
+### The operation fails halfway
+
+**Cause:** one transfer step did not answer, for example the garage or the payment.
+
+1. Open `/vehicle-exchange-admin`.
+2. Enter `Operations` and find the failed operation.
+3. Press `Retry` once the garage or the money system answers again.
+
+**Check:** the operation moves to done or closes without charging, and the vehicle and the money stay in one state. If it closed without charging after a charge, review the audit and reverse the movement.
+
+## Diagnostics
+
+Run this command in the server console:
+
+```text
+vehicle-exchange-status
+```
+
+The output shows the framework, garage, business account, police, vehicle photos and database state. If an optional integration says `none`, that resource is not started or started later.
+
+## Before asking for support
+
+- nb-vehicle-exchange version.
+- Framework and its version.
+- Garage, business account and target installed.
+- Steps to reproduce the problem.
+- Exact console error.
+- Screenshot, if the problem is visual.
+- Never send passwords, license keys or webhooks.
