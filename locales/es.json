@@ -1060,6 +1060,13 @@
     "contract_exists": "Ya existe un contrato para esta negociación.",
     "invalid_buyer": "El comprador no es válido.",
     "item_give_failed": "No se pudo entregar el contrato físico.",
-    "negotiation_not_accepted": "La negociación aún no ha sido aceptada."
+    "negotiation_not_accepted": "La negociación aún no ha sido aceptada.",
+    "item_not_registered": "El item del contrato no está instalado en el inventario. Avisa a un administrador.",
+    "no_space": "No tienes espacio en el inventario para el contrato.",
+    "inventory_unsupported": "Los contratos físicos necesitan ox_inventory.",
+    "inventory_error": "El inventario no está disponible ahora mismo.",
+    "physical_not_allowed": "Solo las ventas entre jugadores pueden usar un contrato físico.",
+    "item_void": "Esta copia del contrato ya no es válida.",
+    "contract_write_failed": "No se pudo guardar el contrato."
   }
 }

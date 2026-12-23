@@ -210,7 +210,7 @@ export function NegotiationDetail({ negotiation, busy, onBack, onCounter, onAcce
                   </button>
                 </div>
               )}
-              {negotiation.mySide === 'seller' && negotiation.status === 'price_agreed' && !negotiation.contractId && (
+              {negotiation.mySide === 'seller' && negotiation.status === 'pending_signature' && negotiation.type === 'player_sale' && !!negotiation.contractId && (
                 <button className="ns-button ns-button-primary" disabled={busy} onClick={onGenerate}>
                   <FileSignature className="ns-icon" /> {t('negotiation.physical_generate')}
                 </button>

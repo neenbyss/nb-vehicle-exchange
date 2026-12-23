@@ -199,50 +199,22 @@ function ContractService:roleFor(src, contract)
 end
 
 ---Signs the contract as the calling player (or the dealership employee). Completes the transfer when both signed.
--- Blocks digital signing if an active physical contract item exists.
+-- While a physical copy is active the buyer must sign with the item: opts.physical is set only by ContractItemService.
 ---@param src number
 ---@param contractId number
+---@param opts? { physical?: boolean }
 ---@return table envelope
-function ContractService:sign(src, contractId)
+function ContractService:sign(src, contractId, opts)
     local contract = self.contracts.get(contractId)
     if not contract then return { success = false, error = 'contract_missing' } end
-
-    -- Block digital signing if a physical contract item still exists in any inventory.
-    -- The item must be used to sign, not the digital panel.
-    if Inventory and Inventory.contractItemExists then
-        local hasItem = false
-        local items = exports.ox_inventory:GetInventoryItem(src, InventoryContract) or {}
-        for _, slot in ipairs(items) do
-            if type(slot) == 'table' and slot.metadata and slot.metadata.contractId == contractId then
-                hasItem = true
-                break
-            end
-        end
-        if not hasItem then
-            -- Check other players' inventories.
-            for _, otherSrc in ipairs(GetPlayers()) do
-                otherSrc = tonumber(otherSrc) or 0
-                if otherSrc ~= src then
-                    local otherItems = exports.ox_inventory:GetInventoryItem(otherSrc, InventoryContract) or {}
-                    for _, slot in ipairs(otherItems) do
-                        if type(slot) == 'table' and slot.metadata and slot.metadata.contractId == contractId then
-                            hasItem = true
-                            break
-                        end
-                    end
-                end
-                if hasItem then break end
-            end
-        end
-        if hasItem then
-            return { success = false, error = 'physical_contract_active' }
-        end
-    end
 
     local can, err = ContractRules.canSign(contract)
     if not can then return { success = false, error = err } end
     local role, roleErr = self:roleFor(src, contract)
     if not role then return { success = false, error = roleErr or 'forbidden' } end
+    if role == 'buyer' and (tonumber(contract.physicalContractId) or 0) > 0 and not (opts and opts.physical) then
+        return { success = false, error = 'physical_contract_active' }
+    end
     local identifier = Framework.getIdentifier(src)
     local name = Framework.getName(src) or identifier
     local signatures = ContractRules.withSignature(contract.signatures, role, { identifier = identifier, name = name, signedAt = now() })

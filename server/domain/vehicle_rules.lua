@@ -18,6 +18,13 @@ function VehicleRules.canSell(vehicle, ctx)
     return true, nil
 end
 
+---Condition values are percentages; anything outside 0-100 would not fit the column, so it is clamped.
+local function clampPercent(value)
+    value = tonumber(value)
+    if not value then return nil end
+    return math.max(0, math.min(100, value))
+end
+
 ---Maps a garage adapter unit into the registry columns.
 ---@param unit table
 ---@return table
@@ -31,8 +38,8 @@ function VehicleRules.fromGarageUnit(unit)
         vehicleRef = unit.unitId ~= nil and tostring(unit.unitId) or nil,
         color = unit.color,
         mileage = tonumber(unit.mileage),
-        engineHealth = tonumber(unit.engineHealth),
-        bodyHealth = tonumber(unit.bodyHealth),
+        engineHealth = clampPercent(unit.engineHealth),
+        bodyHealth = clampPercent(unit.bodyHealth),
     }
 end
 

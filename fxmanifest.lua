@@ -77,6 +77,7 @@ server_scripts {
     'server/services/finance.lua',
     'server/services/transfer.lua',
     'server/services/contract.lua',
+    'server/services/contract_item.lua',
     'server/services/dealer.lua',
     'server/services/inventory.lua',
     'server/services/negotiation.lua',

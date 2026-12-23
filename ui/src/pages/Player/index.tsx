@@ -176,7 +176,7 @@ export function PlayerPage({ config }: PageProps) {
             onCancel={() => void cancelNegotiation(negotiation.id)}
             onApprove={() => void approveNegotiation(negotiation.id)}
             onOpenContract={(id) => void openContract(id)}
-            onGenerate={() => void generateContractItem(negotiation.id)}
+            onGenerate={() => void generateContractItem(negotiation.contractId as number)}
           />
         );
       case 'contracts':

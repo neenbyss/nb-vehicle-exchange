@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Fixed
+
+- Physical contract: the item is now defined in `ox_inventory/data/items.lua` (documented), the sign panel loads the contract, and issuing no longer depends on resource start order. A reissue voids the previous copy; a startup check and `[contract-item]` log lines explain any failure.
+- Garage sync no longer fails on vehicles with engine or body health 1000: the garage 0-1000 value is converted to the 0-100 condition percentage.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

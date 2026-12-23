@@ -47,6 +47,23 @@ add_principal identifier.license:YOUR_LICENSE group.admin
 
 Only `nb_vehicle_exchange.admin` opens the administration panel and the creator. Dealership employees need no permissions: their access depends on the role the business holder assigns. The full list is in [Commands and exports](comandos.md).
 
+## Physical contract (optional, ox_inventory)
+
+If you use `ox_inventory`, add this item to `ox_inventory/data/items.lua` and restart `ox_inventory`. Without it the physical contract cannot be delivered:
+
+```lua
+['nb_contract'] = {
+    label = 'Contrato de compraventa',
+    weight = 10,
+    stack = false,
+    close = true,
+    consume = 0,
+    description = 'Vehicle sale contract. The buyer uses it to sign.',
+},
+```
+
+On start, the console tells you whether the item is available. Without `ox_inventory`, digital signing keeps working.
+
 ## Verify the installation
 
 1. Type `vehicle-exchange-status` in the server console.

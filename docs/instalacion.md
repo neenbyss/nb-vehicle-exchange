@@ -47,6 +47,23 @@ add_principal identifier.license:YOUR_LICENSE group.admin
 
 Solo `nb_vehicle_exchange.admin` abre el panel de administración y el creator. Los empleados de un concesionario no necesitan permisos: su acceso depende del puesto que les asigna el dueño del negocio. Tienes la lista completa en [Comandos y exports](comandos.md).
 
+## Contrato físico (opcional, ox_inventory)
+
+Si usas `ox_inventory`, añade este item a `ox_inventory/data/items.lua` y reinicia `ox_inventory`. Sin él el contrato físico no se puede entregar:
+
+```lua
+['nb_contract'] = {
+    label = 'Contrato de compraventa',
+    weight = 10,
+    stack = false,
+    close = true,
+    consume = 0,
+    description = 'Contrato de compraventa de un vehículo. El comprador lo usa para firmar.',
+},
+```
+
+Al arrancar, la consola indica si el item está disponible. Sin `ox_inventory` la firma digital sigue funcionando.
+
 ## Verificar la instalación
 
 1. Escribe `vehicle-exchange-status` en la consola del servidor.

@@ -30,6 +30,7 @@ function App.compose(deps)
         employees = app.employee, negotiations = deps.negotiation, catalog = app.catalog,
         transfer = app.transfer, audit = app.audit,
     })
+    app.contractItem = ContractItemService.new({ contracts = deps.contract, contract = app.contract })
     app.dealer = DealerService.new({
         dealers = deps.dealer, employees = app.employee, inventory = deps.inventory, contracts = app.contract,
         vehicles = app.vehicle, audit = app.audit, catalog = app.catalog, valuation = app.valuation,

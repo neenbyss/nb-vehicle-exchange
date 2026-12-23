@@ -53,6 +53,12 @@ Check the server console and the client console (F8) first.
 
 **Check:** the operation moves to done or closes without charging, and the vehicle and the money stay in one state. If it closed without charging after a charge, review the audit and reverse the movement.
 
+### The physical contract does not reach the player
+
+1. Check the console on start: if it says `contract item "nb_contract" is not available`, add the item as described in the installation page and restart `ox_inventory`.
+2. Set `Config.Debug = true` and repeat the action: every step writes a `[contract-item]` line with the player, the contract and the reason for the failure.
+3. If the seller's inventory is full they get a no-space notice. If they lose the item they can generate another one: the previous copy is voided.
+
 ## Diagnostics
 
 Run this command in the server console:

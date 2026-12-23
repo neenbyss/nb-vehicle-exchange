@@ -1060,6 +1060,13 @@
     "contract_exists": "A contract already exists for this negotiation.",
     "invalid_buyer": "The buyer is not valid.",
     "item_give_failed": "The contract item could not be delivered.",
-    "negotiation_not_accepted": "The negotiation has not been accepted yet."
+    "negotiation_not_accepted": "The negotiation has not been accepted yet.",
+    "item_not_registered": "The contract item is not installed in the inventory. Ask an administrator.",
+    "no_space": "You do not have room in your inventory for the contract.",
+    "inventory_unsupported": "Physical contracts need ox_inventory.",
+    "inventory_error": "The inventory is not available right now.",
+    "physical_not_allowed": "Only player-to-player sales can use a physical contract.",
+    "item_void": "This contract copy is no longer valid.",
+    "contract_write_failed": "The contract could not be saved."
   }
 }

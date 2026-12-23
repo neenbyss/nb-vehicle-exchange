@@ -7,6 +7,20 @@ local columns = nil
 
 Garage = { name = 'qbx_qb' }
 
+-- GTA reports health 0-1000; the registry stores a condition percentage (0-100), which is what valuation and
+-- dealership rules expect. Convert at this boundary only.
+local function toPercent(value)
+    value = tonumber(value)
+    if not value then return nil end
+    return math.floor(math.max(0, math.min(1000, value)) / 10 * 100 + 0.5) / 100
+end
+
+local function fromPercent(value)
+    value = tonumber(value)
+    if not value then return 1000 end
+    return math.floor(math.max(0, math.min(100, value)) * 10 + 0.5)
+end
+
 local function decode(value)
     if type(value) == 'table' then return value end
     if type(value) ~= 'string' or value == '' then return nil end
@@ -53,8 +67,8 @@ local function toUnit(row)
         garage = row.garage,
         state = state == 1 and 'garaged' or (state == 2 and 'impounded' or 'out'),
         fuel = tonumber(row.fuel),
-        engineHealth = tonumber(row.engine),
-        bodyHealth = tonumber(row.body),
+        engineHealth = toPercent(row.engine),
+        bodyHealth = toPercent(row.body),
         color = row.color1 and tostring(row.color1) or nil,
     }
     return unit
@@ -156,8 +170,8 @@ function Garage.deliver(identifier, data)
     add('garage', data.garage or Config.Transfer.defaultGarage)
     add('state', 1)
     add('fuel', tonumber(data.fuel) or 100)
-    add('engine', tonumber(data.engineHealth) or 1000)
-    add('body', tonumber(data.bodyHealth) or 1000)
+    add('engine', fromPercent(data.engineHealth))
+    add('body', fromPercent(data.bodyHealth))
     add('color1', tonumber(data.color) or 0)
     local ok, id = pcall(function()
         return MySQL.insert.await(('INSERT INTO `%s` (%s) VALUES (%s)'):format(TABLE, table.concat(names, ', '), table.concat(marks, ', ')), values)
