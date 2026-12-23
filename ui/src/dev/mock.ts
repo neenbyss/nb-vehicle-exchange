@@ -310,6 +310,8 @@ export async function mockRequest<T>(operation: string, payload: unknown): Promi
       return { movements: dealerSnapshot.finance!.movements, total: 3 } as T;
     case 'creatorState':
       return creatorState as T;
+    case 'adminPlayers':
+      return { players: [{ src: 13, identifier: 'P2', name: 'Laura Ruiz' }, { src: 12, identifier: 'P4', name: 'Lucas Medina' }, { src: 1, identifier: 'P1', name: 'Marco Vidal' }] } as T;
     case 'createConsignment':
       return { negotiationId: 4, contractId: 2 } as T;
     case 'creatorCreate':

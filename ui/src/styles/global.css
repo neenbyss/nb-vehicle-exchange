@@ -1435,6 +1435,54 @@ button.vx-chip:hover:not(:disabled) {
   }
 }
 
+/* Person picker: the chosen name, or a search box with its suggestions floating over the form. */
+.vx-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.vx-person-name {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vx-picker {
+  position: relative;
+}
+.vx-picker-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 220px;
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+}
+.vx-picker-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+}
+.vx-picker-list li[role='option'] {
+  cursor: pointer;
+}
+.vx-picker-list li[aria-selected='true'],
+.vx-picker-list li[role='option']:hover {
+  background: var(--color-bg-input);
+}
+
 .vx-accent-row {
   display: flex;
   align-items: center;

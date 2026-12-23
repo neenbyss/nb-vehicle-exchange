@@ -198,6 +198,38 @@ test('business panel shows each position only what it works with', async ({ page
   await expect(page.getByRole('button', { name: 'Enviar contraoferta' })).toHaveCount(0);
 });
 
+test('creator picks the owner by name or ID, and capturing the position saves it', async ({ page }) => {
+  await page.goto('/?creator');
+  await page.getByRole('button', { name: 'Editar' }).first().click();
+  const change = page.getByRole('button', { name: 'Cambiar' });
+  await expect(page.locator('.vx-person')).toContainText('Marco Vidal');
+
+  await change.click();
+  const search = page.getByRole('combobox', { name: 'Dueño' });
+  await search.fill('nobody');
+  await expect(page.getByRole('listbox')).toContainText('Nadie conectado');
+  await search.press('Escape');
+  await expect(page.locator('.vx-person')).toContainText('Marco Vidal');
+
+  await change.click();
+  await search.fill('luc');
+  await page.getByRole('option', { name: /Lucas Medina/ }).click();
+  await expect(page.locator('.vx-person')).toContainText('ID 12');
+
+  await change.click();
+  await search.fill('13');
+  await search.press('Enter');
+  await expect(page.locator('.vx-person')).toContainText('Laura Ruiz');
+
+  await page.locator('.ns-nav', { hasText: 'Ubicación' }).click();
+  await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Usar mi posición' }).first().click();
+  await expect(page.locator('.vx-toast')).toContainText(/coordenadas|posición|ubicación/i);
+
+  await page.locator('.ns-nav', { hasText: 'Publicar' }).click();
+  await expect(page.locator('.vx-fact', { hasText: 'Propietario' })).toContainText('Laura Ruiz');
+});
+
 test('business panel takes a car on consignment and signs the agreement', async ({ page }) => {
   await page.goto('/?dealer');
   await page.locator('.ns-nav', { hasText: 'Compras' }).click();
@@ -210,3 +242,25 @@ test('business panel takes a car on consignment and signs the agreement', async 
   await page.getByRole('button', { name: 'Crear acuerdo' }).click();
   await expect(page.locator('.ns-toolbar').getByRole('button', { name: 'Firmar' })).toBeVisible();
 });
+
+test('panels keep working after an action instead of staying busy', async ({ page }) => {
+  await page.goto('/?dealer');
+  await page.locator('.ns-nav', { hasText: 'Compras' }).click();
+  await page.locator('.vx-chip', { hasText: 'Lucas Medina' }).click();
+  await page.locator('.vx-chip', { hasText: 'Bravado Buffalo S' }).click();
+  await page.locator('input[type="number"]').fill('82000');
+  await page.getByRole('button', { name: 'Enviar oferta de compra' }).click();
+  await expect(page.locator('.vx-toast')).toContainText('Oferta enviada');
+  await page.locator('.ns-nav', { hasText: 'Inventario' }).click();
+  await page.locator('.ns-table tbody tr').first().getByRole('button', { name: 'Detalles' }).click();
+  await expect(page.locator('.vx-hero-body h2')).toHaveText('Bravado Buffalo S');
+
+  await page.goto('/?admin');
+  await page.locator('.ns-nav', { hasText: 'Vehículos' }).click();
+  await page.getByRole('textbox', { name: /Matrícula/i }).first().fill('NEW123');
+  await page.getByRole('combobox', { name: 'Dueño' }).fill('luc');
+  await page.getByRole('option', { name: /Lucas Medina/ }).click();
+  await page.getByRole('button', { name: 'Incorporar' }).click();
+  await expect(page.locator('.vx-hero-body h2')).toBeVisible();
+});
+

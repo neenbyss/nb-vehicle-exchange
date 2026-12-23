@@ -22,6 +22,21 @@ function AdminService.new(deps)
     }, AdminService)
 end
 
+---Connected characters, so staff pick a person by name instead of looking up an identifier.
+---@return { src: number, identifier: string, name: string }[]
+function AdminService:onlinePlayers()
+    local list = {}
+    for _, src in ipairs(Framework.getPlayers()) do
+        src = tonumber(src)
+        local identifier = src and Framework.getIdentifier(src)
+        if identifier then
+            list[#list + 1] = { src = src, identifier = identifier, name = Framework.getName(src) or identifier }
+        end
+    end
+    table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
+    return list
+end
+
 ---Global overview for the administration panel.
 ---@return table
 function AdminService:overview()

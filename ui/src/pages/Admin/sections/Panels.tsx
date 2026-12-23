@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { PersonPicker } from '@/components/PersonPicker';
+import { usePeople } from '@/hooks/usePeople';
 import { ArrowLeft, Search } from 'lucide-react';
 import { t } from '@/services/i18n';
 import { dateTime, money } from '@/lib/format';
@@ -134,6 +136,7 @@ export function AdminVehicles({ onOpen }: { onOpen: (vehicleId: number) => void 
   const [importPlate, setImportPlate] = useState('');
   const [importOwner, setImportOwner] = useState('');
   const [importName, setImportName] = useState('');
+  const [people, refreshPeople] = usePeople();
   const busy = admin.use((s) => s.busy);
 
   useEffect(() => {
@@ -146,8 +149,7 @@ export function AdminVehicles({ onOpen }: { onOpen: (vehicleId: number) => void 
         <div className="ns-panel-head"><h3>{t('admin.import_title')}</h3><span className="ns-meta">{t('admin.import_hint')}</span></div>
         <div className="vx-form-grid">
           <label className="ns-field">{t('admin.import_plate')}<input className="ns-input" type="text" maxLength={12} value={importPlate} onChange={(event) => setImportPlate(event.target.value)} /></label>
-          <label className="ns-field">{t('admin.import_owner_id')}<input className="ns-input" type="text" maxLength={64} value={importOwner} onChange={(event) => setImportOwner(event.target.value)} /></label>
-          <label className="ns-field">{t('admin.import_owner_name')}<input className="ns-input" type="text" maxLength={100} value={importName} onChange={(event) => setImportName(event.target.value)} /></label>
+          <PersonPicker label={t('admin.import_owner')} value={importOwner} name={importName} people={people} onOpen={refreshPeople} onPick={(person) => { setImportOwner(person.identifier); setImportName(person.name); }} />
           <button className="ns-button ns-button-primary" disabled={busy || !importPlate || !importOwner || !importName} onClick={() => void importVehicle(importPlate, importOwner, importName).then((ok) => { if (ok) { setImportPlate(''); setImportOwner(''); setImportName(''); } })}>{t('admin.import_action')}</button>
         </div>
       </div>

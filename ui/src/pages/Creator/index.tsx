@@ -8,11 +8,15 @@ import {
   patchSettings, publishDealer, removeSlot, resetCreator, saveDraft, selectDealer, setTab, startPlacement, updateSlot,
 } from '@/stores/creator';
 import { AccentField, LogoField } from '@/components/BrandFields';
+import { PersonPicker } from '@/components/PersonPicker';
+import { usePeople } from '@/hooks/usePeople';
 import { EmptyState, Loading, StatusTag } from '@/components/Primitives';
 import { Shell, type NavItem } from '@/components/Shell';
 import type { PageProps } from '@/types/page';
 import type { CommissionRule, DealerSettings } from '@/types/api';
 
+/** Stand-in shown while placing a slot: the slot keeps only the position, never the model. */
+const PREVIEW_MODEL = 'sultan';
 
 const EDITOR_TABS: NavItem[] = [
   { id: 'general', labelKey: 'creator.tab_general', icon: 'Store' },
@@ -40,7 +44,7 @@ export function CreatorPage({ config }: PageProps) {
   const [newDescription, setNewDescription] = useState('');
   const [coordsText, setCoordsText] = useState('');
   const [attentionText, setAttentionText] = useState('');
-  const [model, setModel] = useState('');
+  const [people, refreshPeople] = usePeople();
   const [leaving, setLeaving] = useState<'list' | 'admin' | null>(null);
 
   useEffect(() => {
@@ -72,25 +76,42 @@ export function CreatorPage({ config }: PageProps) {
     return { x: parts[0], y: parts[1], z: parts[2], heading: parts[3] ?? 0 };
   };
 
-  const useMyPosition = async (target: 'location' | 'attention') => {
+  const myPosition = async () => {
     try {
-      const position = await call<{ x: number; y: number; z: number; heading: number }>('myPosition');
-      const text = `${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)}, ${position.heading.toFixed(1)}`;
-      if (target === 'location') setCoordsText(text);
-      else setAttentionText(text);
+      return await call<{ x: number; y: number; z: number; heading: number }>('myPosition');
     } catch {
       showKey('errors.invalid_player', 'error');
+      return null;
     }
   };
 
-  const applyCoords = (target: 'location' | 'attention') => {
-    const parsed = parseCoords(target === 'location' ? coordsText : attentionText);
+  /** Capturing the position saves it: there is no second step to forget. */
+  const useMyPosition = async (target: 'location' | 'attention') => {
+    const position = await myPosition();
+    if (!position) return;
+    const text = `${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)}, ${position.heading.toFixed(1)}`;
+    if (target === 'location') setCoordsText(text);
+    else setAttentionText(text);
+    applyCoords(target, text);
+  };
+
+  /** Typed or pasted coordinates are kept when the field loses focus. */
+  const applyCoords = (target: 'location' | 'attention', text: string) => {
+    if (!editing || !text.trim()) return;
+    const parsed = parseCoords(text);
     if (!parsed) {
       showKey('errors.invalid_location', 'error');
       return;
     }
-    patchEditing(target === 'location' ? { location: parsed } : { attention: parsed });
+    const current = editing[target];
+    if (current && current.x === parsed.x && current.y === parsed.y && current.z === parsed.z && (current.heading ?? 0) === parsed.heading) return;
+    patchEditing({ [target]: parsed });
     showKey('notify.coords_applied');
+  };
+
+  const addSlotHere = async () => {
+    const position = await myPosition();
+    if (position) addSlotManual(position);
   };
 
   const leave = (target: 'list' | 'admin') => {
@@ -109,54 +130,46 @@ export function CreatorPage({ config }: PageProps) {
     else leave(target);
   };
 
-  const place = () => {
-    const chosen = model.trim().toLowerCase();
-    if (!chosen) {
-      showKey('errors.invalid_model', 'error');
-      return;
-    }
-    void startPlacement(chosen);
-  };
-
   const renderEditor = () => {
     if (!editing) return null;
     switch (tab) {
       case 'general':
         return (
           <div className="ns-panel ns-stack-sm">
-            <section className="vx-form-section ns-stack-sm">
-              <div className="ns-panel-head"><h3>{t('creator.group_brand')}</h3></div>
-              <div className="vx-form-grid vx-form-grid-top">
-                <label className="ns-field">{t('dealer.field_name')}<input className="ns-input" type="text" maxLength={80} value={editing.name} onChange={(event) => patchEditing({ name: event.target.value })} /></label>
-                <AccentField value={editing.accent} onChange={(accent) => patchEditing({ accent })} />
-                <LogoField value={editing.logo} onChange={(logo) => patchEditing({ logo })} />
-              </div>
-              <label className="ns-field">{t('dealer.field_description')}<textarea className="ns-input" maxLength={600} value={editing.description} onChange={(event) => patchEditing({ description: event.target.value })} /></label>
-            </section>
-            <section className="vx-form-section ns-stack-sm">
-              <div className="ns-panel-head"><h3>{t('creator.group_ownership')}</h3></div>
-              <p className="ns-meta">{t('creator.ownership_hint')}</p>
-              <div className="vx-form-grid">
-                <label className="ns-field">{t('creator.field_owner_name')}<input className="ns-input" type="text" maxLength={100} value={editing.ownerName} onChange={(event) => patchEditing({ ownerName: event.target.value })} /></label>
-                <label className="ns-field">{t('creator.field_owner_id')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.ownerIdentifier || ''} onChange={(event) => patchEditing({ ownerIdentifier: event.target.value || null })} /></label>
-                <label className="ns-field">{t('creator.field_manager_id')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.managerIdentifier || ''} onChange={(event) => patchEditing({ managerIdentifier: event.target.value || null })} /></label>
+            <div className="vx-form-grid vx-form-grid-top">
+              <label className="ns-field">{t('dealer.field_name')}<input className="ns-input" type="text" maxLength={80} value={editing.name} onChange={(event) => patchEditing({ name: event.target.value })} /></label>
+              <PersonPicker
+                key={selectedId}
+                label={t('creator.field_owner')}
+                value={editing.ownerIdentifier || ''}
+                name={editing.ownerName}
+                people={people}
+                onOpen={refreshPeople}
+                onPick={(person) => patchEditing({ ownerIdentifier: person.identifier, ownerName: person.name })}
+              />
+              {data?.config.usesSocietyAccount && (
                 <label className="ns-field">{t('creator.field_society')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.society} onChange={(event) => patchEditing({ society: event.target.value })} /></label>
+              )}
+              {data?.config.usesSocietyAccount && editing.societyAccount && (
                 <label className="ns-field">{t('creator.field_society_account')}<input className="ns-input" type="text" maxLength={64} spellCheck={false} value={editing.societyAccount} onChange={(event) => patchEditing({ societyAccount: event.target.value })} /></label>
-              </div>
-            </section>
+              )}
+              <AccentField value={editing.accent} onChange={(accent) => patchEditing({ accent })} />
+              <LogoField value={editing.logo} onChange={(logo) => patchEditing({ logo })} />
+            </div>
+            <label className="ns-field">{t('dealer.field_description')}<textarea className="ns-input" maxLength={600} value={editing.description} onChange={(event) => patchEditing({ description: event.target.value })} /></label>
           </div>
         );
       case 'location':
         return (
           <div className="ns-panel ns-stack-sm">
-            <div className="ns-panel-head"><h3>{t('creator.tab_location')}</h3><span className="ns-meta">{t('creator.coords_hint')}</span></div>
+            <div className="ns-panel-head"><h3>{t('creator.tab_location')}</h3></div>
             <div className="vx-form-grid">
-              <label className="ns-field">{t('creator.location')}<input className="ns-input" type="text" value={coordsText} placeholder={t('placeholder.coords')} onChange={(event) => setCoordsText(event.target.value)} /></label>
-              <button className="ns-button" onClick={() => void useMyPosition('location')}><MapPin className="ns-icon" /> {t('dealer.use_my_position')}</button>
-              <button className="ns-button ns-button-primary" onClick={() => applyCoords('location')}>{t('ui.apply')}</button>
-              <label className="ns-field">{t('dealer.field_attention')}<input className="ns-input" type="text" value={attentionText} placeholder={t('placeholder.coords')} onChange={(event) => setAttentionText(event.target.value)} /></label>
-              <button className="ns-button" onClick={() => void useMyPosition('attention')}><MapPin className="ns-icon" /> {t('dealer.use_my_position')}</button>
-              <button className="ns-button ns-button-primary" onClick={() => applyCoords('attention')}>{t('ui.apply')}</button>
+              <label className="ns-field">{t('creator.location')}<input className="ns-input" type="text" value={coordsText} placeholder={t('placeholder.coords')} onChange={(event) => setCoordsText(event.target.value)} onBlur={() => applyCoords('location', coordsText)} /></label>
+              <button className="ns-button ns-button-primary" onClick={() => void useMyPosition('location')}><MapPin className="ns-icon" /> {t('dealer.use_my_position')}</button>
+            </div>
+            <div className="vx-form-grid">
+              <label className="ns-field">{t('dealer.field_attention')}<input className="ns-input" type="text" value={attentionText} placeholder={t('placeholder.coords')} onChange={(event) => setAttentionText(event.target.value)} onBlur={() => applyCoords('attention', attentionText)} /></label>
+              <button className="ns-button ns-button-primary" onClick={() => void useMyPosition('attention')}><MapPin className="ns-icon" /> {t('dealer.use_my_position')}</button>
             </div>
             <p className="ns-meta">{t('creator.location_hint')}</p>
           </div>
@@ -169,19 +182,11 @@ export function CreatorPage({ config }: PageProps) {
                 <h3>{t('creator.slots_title')}</h3>
                 <span className="ns-meta">{t('creator.slots_count', { count: slots.length, max: data?.config.limits.maxSlotsPerDealer || 40 })}</span>
               </div>
-              <div className="vx-form-grid">
-                <label className="ns-field">
-                  {t('creator.slot_model')}
-                  <input className="ns-input" type="text" list="vx-models" placeholder={t('placeholder.model')} value={model} onChange={(event) => setModel(event.target.value)} />
-                  <datalist id="vx-models">
-                    {(data?.models || []).map((entry) => <option key={entry.model} value={entry.model}>{entry.label}</option>)}
-                  </datalist>
-                </label>
-                <button className="ns-button ns-button-primary" disabled={busy || placing} onClick={place}><Plus className="ns-icon" /> {t('creator.place_vehicle')}</button>
-                <button className="ns-button" onClick={() => addSlotManual({ x: 0, y: 0, z: 0, heading: 0 })}>{t('creator.add_manual_slot')}</button>
+              <div className="vx-inline">
+                <button className="ns-button ns-button-primary" disabled={busy || placing} onClick={() => void startPlacement(PREVIEW_MODEL)}><Plus className="ns-icon" /> {t('creator.place_vehicle')}</button>
+                <button className="ns-button" onClick={() => void addSlotHere()}><MapPin className="ns-icon" /> {t('creator.add_manual_slot')}</button>
               </div>
               {placementError && <div className="ns-notice" data-state="error">{t(`errors.${placementError}`)}</div>}
-              <p className="ns-meta">{t('creator.placement_help')}</p>
               {slots.length === 0 ? (
                 <EmptyState icon={<CarFront className="ns-icon" />} titleKey="creator.no_slots" bodyKey="creator.no_slots_hint" />
               ) : (
@@ -319,7 +324,7 @@ export function CreatorPage({ config }: PageProps) {
               <div className="vx-fact"><dt>{t('dealer.col_status')}</dt><dd>{selectedDealer ? t(`status.dealer.${selectedDealer.raw.status}`) : '—'}</dd></div>
               <div className="vx-fact"><dt>{t('admin.col_slots')}</dt><dd>{slots.length}</dd></div>
               <div className="vx-fact"><dt>{t('creator.unsaved_changes')}</dt><dd>{dirty ? t('ui.yes') : t('ui.no')}</dd></div>
-              <div className="vx-fact"><dt>{t('creator.owner_required')}</dt><dd>{editing.ownerIdentifier ? editing.ownerIdentifier : t('creator.owner_missing')}</dd></div>
+              <div className="vx-fact"><dt>{t('creator.owner_required')}</dt><dd>{editing.ownerIdentifier ? editing.ownerName || editing.ownerIdentifier : t('creator.owner_missing')}</dd></div>
               <div className="vx-fact"><dt>{t('creator.attention_required')}</dt><dd>{editing.attention ? t('ui.yes') : t('ui.no')}</dd></div>
             </dl>
             <div className="vx-inline-end">

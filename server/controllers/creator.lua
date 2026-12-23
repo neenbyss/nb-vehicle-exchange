@@ -47,6 +47,8 @@ RpcRouter.operation('creatorState', {
                 roles = Config.Business.roles, permissionLabels = Config.Business.permissionLabels,
                 defaultCommission = Config.Business.defaultCommission, defaultSettings = App.dealer:defaultSettings(),
                 limits = Config.Business.limits, currency = Config.Business.currency,
+                -- The business ledger needs no account name, so the creator only asks for one with an external account resource.
+                usesSocietyAccount = Integrations.billing ~= 'ledger',
                 categories = { 'compact', 'sedan', 'suv', 'coupe', 'muscle', 'sports_classic', 'sports', 'super', 'motorcycle', 'offroad', 'van', 'utility', 'industrial', 'service', 'emergency', 'commercial', 'other' },
             },
         } }

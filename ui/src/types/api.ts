@@ -701,6 +701,8 @@ export interface CreatorState {
     defaultSettings: DealerSettings;
     limits: { maxDealers: number; maxSlotsPerDealer: number; maxEmployeesPerDealer: number };
     currency: string;
+    /** True when an external society resource holds the business money. */
+    usesSocietyAccount?: boolean;
     categories: string[];
   };
 }
@@ -713,6 +715,12 @@ export interface CatalogResponse {
   autoBuyEnabled: boolean;
   autoSale?: { enabled: boolean; discountPercent: number; maxOwned: number };
   autoBuy?: { enabled: boolean; maxPrice: number };
+}
+
+export interface Person {
+  src: number;
+  identifier: string;
+  name: string;
 }
 
 export interface CatalogItem {

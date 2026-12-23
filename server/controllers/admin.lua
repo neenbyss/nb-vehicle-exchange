@@ -24,6 +24,14 @@ RpcRouter.operation('adminSnapshot', {
     end,
 })
 
+RpcRouter.operation('adminPlayers', {
+    permission = 'admin',
+    rateLimit = { maxRequests = 10, windowMs = 1000 },
+    handler = function()
+        return { success = true, data = { players = App.admin:onlinePlayers() } }
+    end,
+})
+
 RpcRouter.operation('adminSearch', {
     permission = 'admin',
     schema = { query = SEARCH },
