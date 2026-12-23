@@ -68,8 +68,13 @@ function TransferService:validate(contract)
         if vehicle.ownerType ~= 'player' or vehicle.ownerRef ~= contract.sellerIdentifier then
             return false, 'vehicle_not_owned', ctx
         end
-        if vehicle.transferStatus == 'locked' or vehicle.transferStatus == 'consignment' or vehicle.registrationStatus ~= 'active' then
+        if vehicle.transferStatus == 'consignment' or vehicle.registrationStatus ~= 'active' then
             return false, 'vehicle_restricted', ctx
+        end
+        -- A sale locks its own vehicle while it is negotiated, so 'locked' is only valid for the deal of this contract.
+        if vehicle.transferStatus == 'locked' then
+            local open = self.negotiations.getOpenForVehicle(vehicle.id)
+            if not open or open.id ~= contract.negotiationId then return false, 'vehicle_in_deal', ctx end
         end
         local buyerSrc, sellerSrc = self.srcOf(contract.buyerIdentifier), self.srcOf(contract.sellerIdentifier)
         if not buyerSrc or not sellerSrc then return false, 'party_offline', ctx end
