@@ -58,14 +58,26 @@ local function run(src, request)
     return result
 end
 
--- With Config.Debug every contract operation is traced, including rejections that happen before the handler
--- (schema, rate limit, permission), which are otherwise silent.
+-- With Config.Debug every contract operation is traced, and so is any operation that fails (the rejections that
+-- happen before the handler - schema, rate limit, permission - are otherwise silent). A failed negotiation action
+-- also prints the stored status of the negotiation, which is what "negotiation_closed" depends on.
 local function dispatch(src, request)
     local response = run(src, request)
     local name = type(request) == 'table' and request.operation or nil
-    if Config.Debug and type(name) == 'string' and name:find('ontract', 1, true) then
-        lib.print.info(('[rpc] %s src=%s payload=%s -> %s'):format(name, tostring(src),
-            json.encode(request.payload or {}), response.success and 'ok' or ('FAILED ' .. tostring(response.error))))
+    if Config.Debug and type(name) == 'string' then
+        local isContract = name:find('ontract', 1, true) ~= nil
+        if isContract or not response.success then
+            local payload = type(request.payload) == 'table' and request.payload or {}
+            local extra = ''
+            local negotiationId = tonumber(payload.negotiationId)
+            if not response.success and negotiationId and NegotiationRepository then
+                local row = NegotiationRepository.get(negotiationId)
+                extra = row and (' negotiation[status=%s type=%s contract=%s expires=%s]'):format(
+                    tostring(row.status), tostring(row.type), tostring(row.contractId), tostring(row.expiresAt)) or ' negotiation[missing]'
+            end
+            lib.print.info(('[rpc] %s src=%s payload=%s -> %s%s'):format(name, tostring(src),
+                json.encode(payload), response.success and 'ok' or ('FAILED ' .. tostring(response.error)), extra))
+        end
     end
     return response
 end
