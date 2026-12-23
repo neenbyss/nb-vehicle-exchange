@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Signing: the transfer never ran after both parties signed (the completeness check received the signature table instead of the contract), leaving the sale pending forever.
 - Accepting, rejecting, cancelling or countering a negotiation always answered "negotiation closed": the status transition bound the id and the status list in the wrong order, so no row ever matched. Same fix for dealership inventory transitions.
 - Physical contract: the item is now defined in `ox_inventory/data/items.lua` (documented), the sign panel loads the contract, and issuing no longer depends on resource start order. A reissue voids the previous copy; a startup check and `[contract-item]` log lines explain any failure.
 - Garage sync no longer fails on vehicles with engine or body health 1000: the garage 0-1000 value is converted to the 0-100 condition percentage.

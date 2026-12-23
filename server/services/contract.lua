@@ -220,7 +220,7 @@ function ContractService:sign(src, contractId, opts)
     local signatures = ContractRules.withSignature(contract.signatures, role, { identifier = identifier, name = name, signedAt = now() })
     self.contracts.update(contract.id, { signatures = signatures })
     contract.signatures = signatures
-    if ContractRules.isComplete(signatures) then
+    if ContractRules.isComplete(contract) then
         local result = self.transfer:complete(src, contract.id)
         if not result.success then
             -- The signature stays recorded; the contract remains pending until the transfer can complete.

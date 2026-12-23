@@ -238,6 +238,29 @@ test('contracts: an administrator cannot sign a document in place of a player', 
   });
 });
 
+test('contracts: the transfer runs once both parties have signed', async () => {
+  await withService((run) => {
+    run(`
+      App.contracts.employees.getByDealerIdentifier = function() return nil end
+      local completed = 0
+      App.contracts.transfer = { complete = function(_, src, id) completed = completed + 1; return { success = true, data = {} } end }
+      local id = ContractRepo.create({
+        type = 'player_sale', status = 'pending_signature', version = 1,
+        sellerIdentifier = 'char:seller', sellerName = 'Seller',
+        buyerIdentifier = 'char:buyer', buyerName = 'Buyer',
+        vehicleId = 31, plate = 'PL01VE', model = 'sultan', price = 1000, paymentMethod = 'bank',
+        signatures = {}, content = {}, conditions = {},
+      })
+      local first = App.contracts:sign(2, id)
+      assertTrue(first.success and first.data.completed == false, 'first signature only waits')
+      assertEq(completed, 0, 'no transfer after one signature')
+      local second = App.contracts:sign(1, id)
+      assertTrue(second.success, 'second signature succeeds: ' .. tostring(second.error))
+      assertEq(completed, 1, 'transfer runs after the second signature')
+    `);
+  });
+});
+
 test('negotiation: an administrator cannot act as the dealership side', async () => {
   await withService((run) => {
     run(`
