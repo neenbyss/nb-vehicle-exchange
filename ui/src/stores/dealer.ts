@@ -137,11 +137,13 @@ async function mutate(work: () => Promise<unknown>, successKey: string, extra?: 
     await work();
     showKey(successKey);
     await refreshDealer();
-    await loadInventory();
-    if (extra) await extra();
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  // These queue their own requests: awaiting them inside the block above would wait on itself forever.
+  await loadInventory();
+  if (extra) await extra();
+  return true;
 }
 
 export async function dealerPurchaseOffer(payload: { vehicleId: number; playerIdentifier: string; price: number; note?: string }): Promise<boolean> {

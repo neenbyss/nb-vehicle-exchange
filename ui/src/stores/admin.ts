@@ -134,41 +134,45 @@ export async function plateChange(vehicleId: number, plate: string, reason: stri
   const result = await guarded(async () => {
     await call('adminPlateChange', { vehicleId, plate, reason });
     showKey('notify.plate_changed');
-    await refreshVehicle(vehicleId);
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await refreshVehicle(vehicleId);
+  return true;
 }
 
 export async function correctVehicle(vehicleId: number, fields: Record<string, unknown>, reason: string): Promise<boolean> {
   const result = await guarded(async () => {
     await call('adminVehicleCorrect', { vehicleId, reason, ...fields });
     showKey('notify.vehicle_corrected');
-    await refreshVehicle(vehicleId);
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await refreshVehicle(vehicleId);
+  return true;
 }
 
 export async function importVehicle(plate: string, ownerIdentifier: string, ownerName: string): Promise<boolean> {
-  const result = await guarded(async () => {
+  const vehicleId = await guarded(async () => {
     const response = await call<{ vehicleId: number }>('adminVehicleImport', { plate, ownerIdentifier, ownerName });
     showKey('notify.vehicle_imported');
-    await loadAdminVehicles();
-    await openAdminVehicle(response.vehicleId);
-    return true;
+    return response.vehicleId;
   });
-  return result !== null;
+  if (vehicleId === null) return false;
+  await loadAdminVehicles();
+  await openAdminVehicle(vehicleId);
+  return true;
 }
 
 export async function setVehiclePhoto(vehicleId: number, url: string): Promise<boolean> {
   const result = await guarded(async () => {
     await call('adminVehiclePhoto', { vehicleId, url });
     showKey('notify.photo_saved');
-    await refreshVehicle(vehicleId);
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await refreshVehicle(vehicleId);
+  return true;
 }
 
 export async function loadAdminContracts(filters?: Record<string, string>): Promise<void> {
@@ -195,10 +199,11 @@ export async function correctContract(contractId: number, changes: { notes?: str
     showKey('notify.contract_corrected');
     const detail = await call<Contract>('adminContractDetail', { contractId });
     admin.set({ contractDetail: detail });
-    await loadAdminContracts();
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await loadAdminContracts();
+  return true;
 }
 
 export async function loadAudit(filters: Record<string, string> = {}): Promise<void> {
@@ -221,22 +226,24 @@ export async function retryOperation(key: string): Promise<boolean> {
   const result = await guarded(async () => {
     await call('adminRetryOperation', { key });
     showKey('notify.operation_retried');
-    await loadOperations();
-    await loadAdmin();
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await loadOperations();
+  await loadAdmin();
+  return true;
 }
 
 export async function adjustFunds(dealerId: number, amount: number, reason: string): Promise<boolean> {
   const result = await guarded(async () => {
     await call('adminAdjustFunds', { dealerId, amount, reason });
     showKey('notify.funds_adjusted');
-    await loadAdmin();
-    await loadMovements(dealerId);
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  await loadAdmin();
+  await loadMovements(dealerId);
+  return true;
 }
 
 export async function loadMovements(dealerId: number, filters: Record<string, string> = {}): Promise<void> {
@@ -254,10 +261,11 @@ export async function reverseMovement(movementId: number, reason: string): Promi
   const result = await guarded(async () => {
     await call('adminReverseMovement', { movementId, reason });
     showKey('notify.movement_reversed');
-    if (state.movementDealerId) await loadMovements(state.movementDealerId);
     return true;
   });
-  return result !== null;
+  if (result === null) return false;
+  if (state.movementDealerId) await loadMovements(state.movementDealerId);
+  return true;
 }
 
 export function resetAdmin(): void {
