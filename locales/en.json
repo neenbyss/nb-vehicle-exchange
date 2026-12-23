@@ -467,6 +467,13 @@
     "closed_body": "Request attention so they contact you when they open."
   },
   "dealer": {
+    "consign_action": "Create agreement",
+    "consign_days": "Days",
+    "consign_commission": "Commission %",
+    "consign_min": "Minimum price",
+    "mode_consign": "Consign",
+    "mode_buy": "Buy",
+    "acquire_new": "A customer’s vehicle",
     "no_access": "No dealership available",
     "no_access_hint": "You do not work at any dealership with access to the business panel.",
     "header_subtitle": "{dealer} · {role} · Balance {balance}",
@@ -878,6 +885,7 @@
     "attention_point": "Attention point"
   },
   "notify": {
+    "consignment_created": "Agreement created. Sign it and ask the owner to sign.",
     "offer_sent": "Offer sent.",
     "counter_sent": "Counter-offer sent.",
     "offer_accepted": "Offer accepted. Contract ready to sign.",

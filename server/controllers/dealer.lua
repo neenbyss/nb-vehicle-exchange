@@ -139,8 +139,13 @@ RpcRouter.operation('dealerPlayerVehicles', {
     schema = { dealerId = ID, playerIdentifier = { type = 'string', required = true, minLength = 3, maxLength = 64 } },
     rateLimit = { maxRequests = 15, windowMs = 1000 },
     handler = function(src, payload)
-        local employee, _, err = requirePermission(src, payload.dealerId, 'buy_vehicles')
+        local employee, _, err = staffContext(src, payload.dealerId)
         if not employee then return { success = false, error = err } end
+        -- Buying a car and taking it on consignment both start by picking one of the customer's vehicles.
+        if not Rules.dealerCan(employee.role, 'buy_vehicles', employee.permissions)
+            and not Rules.dealerCan(employee.role, 'manage_consignment', employee.permissions) then
+            return { success = false, error = 'forbidden' }
+        end
         local dealer = App.db.dealer.get(payload.dealerId)
         if not dealer then return { success = false, error = 'dealer_missing' } end
         local playerSrc = Framework.getSourceFromIdentifier(payload.playerIdentifier)

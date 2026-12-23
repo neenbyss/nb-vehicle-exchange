@@ -467,6 +467,13 @@
     "closed_body": "Solicita atención para que te contacten al abrir."
   },
   "dealer": {
+    "consign_action": "Crear acuerdo",
+    "consign_days": "Días",
+    "consign_commission": "Comisión %",
+    "consign_min": "Precio mínimo",
+    "mode_consign": "Consignar",
+    "mode_buy": "Comprar",
+    "acquire_new": "Vehículo de un cliente",
     "no_access": "No hay ningún concesionario disponible",
     "no_access_hint": "No trabajas en ningún concesionario con acceso al panel empresarial.",
     "header_subtitle": "{dealer} · {role} · Saldo {balance}",
@@ -878,6 +885,7 @@
     "attention_point": "Punto de atención"
   },
   "notify": {
+    "consignment_created": "Acuerdo creado. Fírmalo y pide al dueño que lo firme.",
     "offer_sent": "Oferta enviada.",
     "counter_sent": "Contraoferta enviada.",
     "offer_accepted": "Oferta aceptada. Contrato listo para firmar.",

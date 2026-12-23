@@ -4,7 +4,7 @@ import { t } from '@/services/i18n';
 import { dateTime, money } from '@/lib/format';
 import { EmptyState, StatusTag } from '@/components/Primitives';
 import { VehicleImage } from '@/components/VehicleImage';
-import { dealer, dealerCounter, dealerNegotiationAction, dealerPurchaseOffer, dealerSaleOffer, loadPlayerVehiclesForDealer } from '@/stores/dealer';
+import { createConsignment, dealer, dealerCounter, dealerNegotiationAction, dealerPurchaseOffer, dealerSaleOffer, loadPlayerVehiclesForDealer } from '@/stores/dealer';
 import type { DealerSnapshot, InventoryItem, Negotiation, NearbyPlayer, Vehicle } from '@/types/api';
 
 /** Vehicles coming into the dealership: bought outright, taken on consignment or given back. */
@@ -160,6 +160,16 @@ export function Purchases({ snapshot, busy, onOpenContract }: TradeProps) {
   const purchases = snapshot.negotiations.filter((item) => isAcquisition(item.type));
   const selected = purchases.find((item) => item.id === state.selectedId);
   const canBuy = snapshot.permissions.buy_vehicles;
+  const canConsign = snapshot.permissions.manage_consignment && snapshot.dealer.settings?.consignmentEnabled === true;
+  const [mode, setMode] = useState<'buy' | 'consign'>('buy');
+  const consigning = canConsign && (mode === 'consign' || !canBuy);
+  const [consignment, setConsignment] = useState({ listedPrice: '', minPrice: '', commissionPercent: '10', durationDays: '30' });
+  const consignmentField = (key: keyof typeof consignment, labelKey: string, max?: number) => (
+    <label className="ns-field">
+      {t(labelKey)}
+      <input className="ns-input" type="number" min={key === 'commissionPercent' ? 0 : 1} max={max} value={consignment[key]} onChange={(event) => setConsignment({ ...consignment, [key]: event.target.value })} />
+    </label>
+  );
 
   const pickPlayer = async (player: NearbyPlayer) => {
     setPlayerSrc(player.src);
@@ -191,14 +201,32 @@ export function Purchases({ snapshot, busy, onOpenContract }: TradeProps) {
     }
   };
 
+  const submitConsignment = async () => {
+    if (!vehicleId) return;
+    const contractId = await createConsignment({
+      vehicleId,
+      listedPrice: Math.floor(Number(consignment.listedPrice)),
+      minPrice: Math.floor(Number(consignment.minPrice)),
+      commissionPercent: Number(consignment.commissionPercent),
+      durationDays: Math.floor(Number(consignment.durationDays)),
+    });
+    if (contractId) onOpenContract(contractId);
+  };
+
   return (
     <div className="vx-page">
-      {canBuy && (
+      {(canBuy || canConsign) && (
         <div className="ns-panel ns-stack-sm">
           <div className="ns-panel-head">
-            <h3>{t('dealer.purchase_new')}</h3>
-            <span className="ns-meta">{t('dealer.purchase_new_hint')}</span>
+            <h3>{t(canConsign ? 'dealer.acquire_new' : 'dealer.purchase_new')}</h3>
+            {!consigning && <span className="ns-meta">{t('dealer.purchase_new_hint')}</span>}
           </div>
+          {canBuy && canConsign && (
+            <div className="vx-chips">
+              <button type="button" className="vx-chip" aria-pressed={!consigning} onClick={() => setMode('buy')}>{t('dealer.mode_buy')}</button>
+              <button type="button" className="vx-chip" aria-pressed={consigning} onClick={() => setMode('consign')}>{t('dealer.mode_consign')}</button>
+            </div>
+          )}
           <div className="vx-inline">
             {snapshot.nearby.length === 0 && <span className="vx-muted">{t('dealer.no_nearby_players')}</span>}
             {snapshot.nearby.map((player) => (
@@ -222,6 +250,15 @@ export function Purchases({ snapshot, busy, onOpenContract }: TradeProps) {
                   ))}
                 </div>
               )}
+              {consigning ? (
+                <div className="vx-form-grid">
+                  {consignmentField('listedPrice', 'dealer.sale_price')}
+                  {consignmentField('minPrice', 'dealer.consign_min')}
+                  {consignmentField('commissionPercent', 'dealer.consign_commission', 100)}
+                  {consignmentField('durationDays', 'dealer.consign_days', 365)}
+                  <button className="ns-button ns-button-primary" disabled={busy || !vehicleId || !consignment.listedPrice || !consignment.minPrice} onClick={() => void submitConsignment()}>{t('dealer.consign_action')}</button>
+                </div>
+              ) : (
               <div className="vx-form-grid">
                 <label className="ns-field">
                   {t('dealer.purchase_offer_price')}
@@ -233,6 +270,7 @@ export function Purchases({ snapshot, busy, onOpenContract }: TradeProps) {
                 </label>
                 <button className="ns-button ns-button-primary" disabled={busy || !vehicleId || !price} onClick={() => void submit()}>{t('dealer.send_purchase_offer')}</button>
               </div>
+              )}
             </>
           )}
         </div>

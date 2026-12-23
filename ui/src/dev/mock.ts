@@ -252,6 +252,8 @@ export async function mockRequest<T>(operation: string, payload: unknown): Promi
     case 'getContract': {
       return contractById(Number(body.contractId)) as T;
     }
+    case 'dealerContract':
+      return { ...contractById(Number(body.contractId)), type: 'consignment', status: 'pending_signature', requiredSignatures: ['owner', 'dealer'], signatures: {}, myRole: 'dealer', canSign: true } as T;
     case 'signContract': {
       const current = contractById(Number(body.contractId));
       const existing: Record<string, { identifier: string; name: string; signedAt: number }> = { ...(current.signatures || {}) };
@@ -308,6 +310,8 @@ export async function mockRequest<T>(operation: string, payload: unknown): Promi
       return { movements: dealerSnapshot.finance!.movements, total: 3 } as T;
     case 'creatorState':
       return creatorState as T;
+    case 'createConsignment':
+      return { negotiationId: 4, contractId: 2 } as T;
     case 'creatorCreate':
       return { dealer: { id: 3 } } as T;
     case 'myPosition':

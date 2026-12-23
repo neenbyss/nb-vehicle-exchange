@@ -197,3 +197,16 @@ test('business panel shows each position only what it works with', async ({ page
   await expect(page.getByRole('button', { name: 'Abrir contrato' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar contraoferta' })).toHaveCount(0);
 });
+
+test('business panel takes a car on consignment and signs the agreement', async ({ page }) => {
+  await page.goto('/?dealer');
+  await page.locator('.ns-nav', { hasText: 'Compras' }).click();
+  await page.getByRole('button', { name: 'Consignar' }).click();
+  await page.locator('.vx-chip', { hasText: 'Lucas Medina' }).click();
+  await page.locator('.vx-chip', { hasText: 'Bravado Buffalo S' }).click();
+  await page.getByRole('spinbutton', { name: 'Precio de venta' }).fill('100000');
+  await page.getByRole('spinbutton', { name: 'Precio mínimo' }).fill('90000');
+  await expect(page.getByRole('spinbutton', { name: 'Comisión %' })).toHaveValue('10');
+  await page.getByRole('button', { name: 'Crear acuerdo' }).click();
+  await expect(page.locator('.ns-toolbar').getByRole('button', { name: 'Firmar' })).toBeVisible();
+});

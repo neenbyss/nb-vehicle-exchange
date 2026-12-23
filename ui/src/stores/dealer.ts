@@ -152,6 +152,25 @@ export async function dealerPurchaseOffer(payload: { vehicleId: number; playerId
   return mutate(() => call('dealerPurchaseOffer', { dealerId: state.dealerId, ...payload }), 'notify.dealer_offer_sent');
 }
 
+export interface ConsignmentDraft {
+  vehicleId: number;
+  listedPrice: number;
+  minPrice: number;
+  commissionPercent: number;
+  durationDays: number;
+}
+
+/** Returns the agreement's document id so the employee can sign it right away. */
+export async function createConsignment(payload: ConsignmentDraft): Promise<number | null> {
+  const state = dealer.get();
+  if (!state.dealerId) return null;
+  let contractId: number | null = null;
+  await mutate(async () => {
+    contractId = (await call<{ contractId: number }>('createConsignment', { dealerId: state.dealerId, ...payload })).contractId;
+  }, 'notify.consignment_created');
+  return contractId;
+}
+
 export async function dealerSaleOffer(payload: { inventoryId: number; buyerIdentifier: string; price: number; note?: string; paymentMethod: string }): Promise<boolean> {
   const state = dealer.get();
   if (!state.dealerId) return false;
