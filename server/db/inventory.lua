@@ -241,12 +241,13 @@ function InventoryRepository.transition(id, fromStatuses, toStatus, extra)
             params[#params + 1] = extra[field]
         end
     end
+    -- Placeholder order in the statement: id first, then the status list.
+    params[#params + 1] = id
     local marks = {}
     for _, status in ipairs(fromStatuses) do
         marks[#marks + 1] = '?'
         params[#params + 1] = status
     end
-    params[#params + 1] = id
     local affected = MySQL.update.await(
         ('UPDATE `%s` SET %s WHERE `id` = ? AND `status` IN (%s)'):format(TABLE, table.concat(sets, ', '), table.concat(marks, ', ')),
         params)
