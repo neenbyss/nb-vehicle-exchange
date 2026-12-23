@@ -324,3 +324,24 @@ test('negotiation: manager approval for an old price is not reused after a count
     `);
   });
 });
+
+test('contracts: a document whose deal was cancelled cannot be signed later', async () => {
+  await withService((run) => {
+    run(`
+      App.contracts.employees.getByDealerIdentifier = function() return nil end
+      local completed = 0
+      App.contracts.transfer = { complete = function() completed = completed + 1; return { success = true, data = {} } end }
+      local deal = NegotiationRepo.create({ type = 'dealer_sale', status = 'cancelled', buyerIdentifier = 'char:buyer' })
+      local id = ContractRepo.create({
+        type = 'player_sale', status = 'pending_signature', version = 1, negotiationId = deal,
+        sellerIdentifier = 'char:seller', sellerName = 'Seller', buyerIdentifier = 'char:buyer', buyerName = 'Buyer',
+        vehicleId = 32, plate = 'DL02RS', model = 'adder', price = 1000, paymentMethod = 'bank',
+        signatures = { seller = { identifier = 'char:seller' } }, content = {}, conditions = {},
+      })
+      local result = App.contracts:sign(2, id)
+      assertEq(result.success, false, 'signature refused')
+      assertEq(result.error, 'contract_closed', 'error code')
+      assertEq(completed, 0, 'no transfer')
+    `);
+  });
+});

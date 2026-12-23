@@ -34,7 +34,8 @@ local function startOfDay(ts)
     return os.time(date)
 end
 
-local function completeInstant(self, src, dealer, negotiationId, signatures, logAction, details)
+---Signs and completes a purchase that needs no staff. A rejected one leaves no document behind to finish later.
+function AutoSaleService:completeInstant(src, dealer, negotiationId, signatures, logAction, details)
     local negotiation = self.negotiationRepo.get(negotiationId)
     local contract, err = self.contracts:createForNegotiation(negotiation)
     if not contract then
@@ -44,8 +45,9 @@ local function completeInstant(self, src, dealer, negotiationId, signatures, log
     self.db.contract.update(contract.id, { signatures = signatures })
     local result = self.transfer:complete(src, contract.id)
     if not result.success then
-        -- The failed operation stays in the ledger for administration to review and retry.
-        -- The negotiation is released so the vehicle is not blocked while the operation waits.
+        -- When money or ownership moved, the document and its operation wait for administration.
+        if self.transfer:discard(contract.id) then self.contracts:cancel(contract.id) end
+        -- The negotiation is released either way so the vehicle is not blocked.
         self.negotiationRepo.transition(negotiationId, { 'pending', 'negotiating', 'price_agreed', 'pending_signature' }, 'cancelled', { closedAt = now() })
         return result
     end
@@ -122,7 +124,7 @@ function AutoSaleService:buy(src, dealerId, inventoryId)
     })
     if not negotiationId then return { success = false, error = 'unknown' } end
     self.negotiationRepo.addOffer(negotiationId, { side = 'buyer', actorIdentifier = identifier, actorName = name, action = 'accept', amount = price, note = 'auto_sale' })
-    return completeInstant(self, src, dealer, negotiationId, {
+    return self:completeInstant(src, dealer, negotiationId, {
         buyer = { identifier = identifier, name = name, signedAt = now() },
         dealer = { identifier = 'dealer:' .. tostring(dealerId), name = dealer.name, signedAt = now() },
     }, 'auto_sale', function(currentDealer, contract)
@@ -186,7 +188,7 @@ function AutoSaleService:buyFromPlayer(src, vehicleId, dealerId)
         return { success = false, error = 'unknown' }
     end
     self.negotiationRepo.addOffer(negotiationId, { side = 'seller', actorIdentifier = identifier, actorName = name, action = 'accept', amount = offer.offer, note = 'auto_buy' })
-    local result = completeInstant(self, src, dealer, negotiationId, {
+    local result = self:completeInstant(src, dealer, negotiationId, {
         seller = { identifier = identifier, name = name, signedAt = now() },
         dealer = { identifier = 'dealer:' .. tostring(dealerId), name = dealer.name, signedAt = now() },
     }, 'auto_buy', function(currentDealer, contract)

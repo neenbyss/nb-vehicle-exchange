@@ -28,6 +28,16 @@ local function accountFor(method)
     return method == 'cash' and 'cash' or 'bank'
 end
 
+---Runs a refund and reports whether it landed, so a failed payment never hides a failed refund.
+---@param refund fun(): boolean|nil
+---@param contract table
+---@return string error 'payment_failed' when the money is back, 'reversal_failed' when it is not
+local function paymentFailure(refund, contract)
+    if refund() then return 'payment_failed' end
+    lib.print.error(('contract %d: payment failed and the refund did not complete, review the operation'):format(contract.id))
+    return 'reversal_failed'
+end
+
 local function opKey(contractId)
     return ('contract:%d:complete'):format(contractId)
 end
@@ -90,6 +100,11 @@ function TransferService:validate(contract)
         if vehicle.transferStatus == 'consignment' or vehicle.registrationStatus ~= 'active' then
             return false, 'vehicle_restricted', ctx
         end
+        if vehicle.transferStatus == 'locked' then
+            local open = self.negotiations.getOpenForVehicle(vehicle.id)
+            if not open or open.id ~= contract.negotiationId then return false, 'vehicle_in_deal', ctx end
+        end
+        if not Rules.isMoney(contract.price) or contract.price <= 0 then return false, 'invalid_amount', ctx end
         local dealer = self:dealerOf(contract)
         if not dealer or dealer.status ~= 'published' then return false, 'dealer_unavailable', ctx end
         local sellerSrc = self.srcOf(contract.sellerIdentifier)
@@ -163,8 +178,7 @@ function TransferService:moveMoney(contract, ctx)
             return false, 'insufficient_funds', moved
         end
         if not Framework.addMoney(ctx.sellerSrc, account, contract.price, reason) then
-            Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund')
-            return false, 'payment_failed', moved
+            return false, paymentFailure(function() return Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund') end, contract), moved
         end
         moved.method = account
         return true, nil, moved
@@ -172,8 +186,7 @@ function TransferService:moveMoney(contract, ctx)
         local ok, balance = Billing.removeMoney(ctx.dealer, contract.price, 'vehicle_purchase')
         if not ok then return false, 'insufficient_funds', moved end
         if not Framework.addMoney(ctx.sellerSrc, 'bank', contract.price, reason) then
-            Billing.addMoney(ctx.dealer, contract.price, 'reversal')
-            return false, 'payment_failed', moved
+            return false, paymentFailure(function() return (Billing.addMoney(ctx.dealer, contract.price, 'reversal')) end, contract), moved
         end
         moved.balanceAfter = balance
         return true, nil, moved
@@ -186,22 +199,24 @@ function TransferService:moveMoney(contract, ctx)
         if distribution then
             local ownerSrc = self.srcOf(contract.sellerIdentifier)
             if not ownerSrc or not Framework.addMoney(ownerSrc, 'bank', distribution.owner, reason) then
-                Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund')
-                return false, 'payment_failed', moved
+                return false, paymentFailure(function() return Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund') end, contract), moved
             end
             moved.ownerPaid = true
             local ok, balance = Billing.addMoney(ctx.dealer, distribution.dealer, 'consignment_income')
             if not ok then
-                Framework.removeMoney(ownerSrc, 'bank', distribution.owner, 'reversal')
-                Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund')
-                return false, 'payment_failed', moved
+                return false, paymentFailure(function()
+                    return Framework.removeMoney(ownerSrc, 'bank', distribution.owner, 'reversal')
+                        and Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund')
+                end, contract), moved
             end
             moved.balanceAfter = balance
             moved.consignment = distribution
             return true, nil, moved
         end
         local ok, balance = Billing.addMoney(ctx.dealer, contract.price, 'vehicle_sale')
-        if not ok then return false, 'payment_failed', moved end
+        if not ok then
+            return false, paymentFailure(function() return Framework.addMoney(ctx.buyerSrc, account, contract.price, 'refund') end, contract), moved
+        end
         if not balance then balance = Billing.getBalance(ctx.dealer) end
         moved.balanceAfter = balance
         return true, nil, moved
@@ -575,6 +590,34 @@ function TransferService:announce(contract, actorSrc)
     end
 end
 
+---A failure before any value moved leaves nothing to review: only validation and a rejected charge qualify.
+---@param operation table
+---@return boolean
+function TransferService.isRetryable(operation)
+    return operation.step == 'validate' or (operation.step == 'money' and operation.error == 'insufficient_funds')
+end
+
+-- Outcomes of the payment step where the money may not be where it should, so nothing may move it again.
+local MANUAL_REVIEW = { reversal_failed = true, money_unverified = true, recovered_not_charged = true }
+
+---@param operation table
+---@return boolean
+function TransferService.needsManualReview(operation)
+    return operation.step == 'money' and MANUAL_REVIEW[operation.error] == true
+end
+
+---Closes the ledger entry of an operation that failed before any value moved, so it is not queued for review.
+---@param contractId number
+---@return boolean discarded false when the operation has to stay for administration
+function TransferService:discard(contractId)
+    local key = opKey(contractId)
+    local operation = self.operations.get(key)
+    if not operation then return true end
+    if operation.step ~= 'init' and not self.isRetryable(operation) then return false end
+    self.operations.update(key, { status = 'discarded' })
+    return true
+end
+
 ---Completes a contract. Safe to call twice: the operation ledger returns the first result.
 ---@param src number actor source (signing player or server)
 ---@param contractId number
@@ -645,28 +688,38 @@ function TransferService:run(src, contractId)
         local data = operation.result or self:result(contract)
         return { success = true, data = data }
     end
+    if operation.status == 'discarded' then return { success = false, error = 'contract_closed' } end
+    -- A payment that was cut off leaves no record of whether the charge landed.
+    if not created and operation.status == 'started' and operation.step == 'money' and (operation.error or '') == '' then
+        self.operations.update(key, { status = 'failed', step = 'money', error = 'money_unverified' })
+        self.audit:log(0, 'transfer_failed', {
+            reason = 'money_unverified', referenceType = 'contract', referenceId = contractId,
+            before = { status = contract.status }, after = { error = 'money_unverified' },
+        })
+        return { success = false, error = 'money_unverified' }
+    end
     if operation.status == 'failed' and not created then
-        return { success = false, error = operation.error or 'operation_failed' }
+        if not self.isRetryable(operation) then
+            return { success = false, error = operation.error or 'operation_failed' }
+        end
+        -- Nothing moved before this failure, so a new signature attempt may validate again from scratch.
+        self.operations.update(key, { status = 'started', step = 'init', error = '' })
+        operation.status, operation.step, created = 'started', 'init', true
     end
 
     local resumeStep = (not created) and operation.step or nil
     local resumable = resumeStep == 'inventory' or resumeStep == 'finance' or resumeStep == 'contract' or resumeStep == 'negotiation' or resumeStep == 'history'
     local ctx
-    if resumable then
+    if resumable or resumeStep == 'ownership' then
         ctx = self:contextForResume(contract)
         if not ctx then
             self.operations.update(key, { status = 'failed', step = resumeStep, error = 'vehicle_missing' })
             return { success = false, error = 'vehicle_missing' }
         end
-    elseif resumeStep == 'ownership' then
+    end
+    if resumeStep == 'ownership' then
         -- The previous run stopped while moving ownership: money already moved and ownership may or may not have happened.
-        ctx = self:contextForResume(contract)
-        if not ctx then
-            self.operations.update(key, { status = 'failed', step = 'ownership', error = 'vehicle_missing' })
-            return { success = false, error = 'vehicle_missing' }
-        end
         if self:ownershipApplied(contract, ctx) then
-            resumeStep = 'inventory'
             resumable = true
         else
             local payload = operation.payload or {}
@@ -690,10 +743,9 @@ function TransferService:run(src, contractId)
                 self.operations.update(key, { payload = { contractId = contractId, moved = moved, reversed = true } })
             end
             -- The payment is back at its origin and ownership never changed: a retry starts a fresh attempt.
-            resumeStep = nil
-            resumable = false
         end
-    else
+    end
+    if not resumable then
         local valid, err, checked = self:validate(contract)
         if not valid then
             self.operations.update(key, { status = 'failed', step = 'validate', error = err })
@@ -704,7 +756,8 @@ function TransferService:run(src, contractId)
 
     local moved = (operation.payload and operation.payload.moved) or {}
     if not resumable then
-        self.operations.update(key, { step = 'money' })
+        -- Cleared so that finding this step without an outcome means the payment was interrupted.
+        self.operations.update(key, { step = 'money', error = '' })
         local paid, moneyErr, movedNow = self:moveMoney(contract, ctx)
         if not paid then
             self.operations.update(key, { status = 'failed', step = 'money', error = moneyErr })
@@ -765,7 +818,8 @@ function TransferService:run(src, contractId)
     return { success = true, data = resultData }
 end
 
----Recovers operations left in progress by a restart. Refunds when ownership never moved; otherwise resumes.
+---Recovers operations left in progress by a restart. Refunds when ownership never moved, resumes later steps and
+-- leaves an interrupted payment for administration.
 ---@return number recovered, number failed
 function TransferService:recover()
     local recovered, failed = 0, 0
@@ -779,21 +833,8 @@ function TransferService:recover()
             self.operations.update(operation.key, { status = 'committed', step = 'done', result = self:result(contract) })
             recovered = recovered + 1
         else
-            local step = operation.step or 'init'
-            if step == 'money' then
-                local valid, _, ctx = self:validate(contract)
-                local moved = operation.payload and operation.payload.moved
-                if valid and moved then
-                    local reversed = self:reverseMoney(contract, ctx, moved)
-                    self.operations.update(operation.key, { status = 'failed', step = 'money', error = reversed and 'recovered_refund' or 'reversal_failed' })
-                else
-                    self.operations.update(operation.key, { status = 'failed', step = 'money', error = 'recovered_not_charged' })
-                end
-                failed = failed + 1
-            else
-                local result = self:complete(0, contractId)
-                if result.success then recovered = recovered + 1 else failed = failed + 1 end
-            end
+            local result = self:complete(0, contractId)
+            if result.success then recovered = recovered + 1 else failed = failed + 1 end
         end
     end
     return recovered, failed

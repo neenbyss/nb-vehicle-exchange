@@ -152,6 +152,10 @@ function AdminService:retryOperation(src, key)
     if operation.status == 'committed' then return { success = true, data = { operation = operation } } end
     local contractId = operation.payload and tonumber(operation.payload.contractId) or nil
     if not contractId then return { success = false, error = 'operation_invalid' } end
+    -- The money may not be where it should, so running the payment again could take it twice.
+    if TransferService.needsManualReview(operation) then
+        return { success = false, error = operation.error == 'reversal_failed' and 'reversal_failed' or 'money_unverified' }
+    end
     if operation.status == 'failed' then
         -- Keep the failed step: the transfer engine resumes from the last completed step and never repeats a step that already happened.
         self.operationRepo.update(key, { status = 'started', error = nil })

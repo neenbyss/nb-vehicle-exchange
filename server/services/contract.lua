@@ -202,6 +202,17 @@ end
 -- While a physical copy is active the buyer must sign with the item: opts.physical is set only by ContractItemService.
 ---@param src number
 ---@param contractId number
+local DEAD_DEAL = { cancelled = true, rejected = true, expired = true }
+
+---A failed instant purchase cancels its deal but keeps the document pending for administration, so the
+---parties must not be able to complete it later at the old price.
+---@param contract table
+---@return boolean
+function ContractService:dealClosed(contract)
+    local negotiation = contract.negotiationId and self.negotiations.get(contract.negotiationId) or nil
+    return negotiation ~= nil and DEAD_DEAL[negotiation.status] == true
+end
+
 ---@param opts? { physical?: boolean }
 ---@return table envelope
 function ContractService:sign(src, contractId, opts)
@@ -210,6 +221,7 @@ function ContractService:sign(src, contractId, opts)
 
     local can, err = ContractRules.canSign(contract)
     if not can then return { success = false, error = err } end
+    if self:dealClosed(contract) then return { success = false, error = 'contract_closed' } end
     local role, roleErr = self:roleFor(src, contract)
     if not role then return { success = false, error = roleErr or 'forbidden' } end
     if role == 'buyer' and (tonumber(contract.physicalContractId) or 0) > 0 and not (opts and opts.physical) then
@@ -302,7 +314,7 @@ function ContractService:getForViewer(src, contractId)
     local includeCommission = isAdmin or (employee ~= nil and Rules.dealerCan(employee.role, 'view_finance', employee.permissions))
     local view = self:view(contract, includeCommission)
     view.myRole = self:roleForIdentifier(contract, identifier)
-    view.canSign = contract.status == 'pending_signature' and view.myRole ~= nil
+    view.canSign = contract.status == 'pending_signature' and view.myRole ~= nil and not self:dealClosed(contract)
     view.corrections = isAdmin and self.contracts.corrections(contract.id) or nil
     return { success = true, data = view }
 end
