@@ -36,7 +36,7 @@ function App.compose(deps)
         vehicles = app.vehicle, audit = app.audit, catalog = app.catalog, valuation = app.valuation,
     })
     app.inventory = InventoryService.new({
-        inventory = deps.inventory, vehicles = app.vehicle, dealers = deps.dealer, employees = app.employee,
+        inventory = deps.inventory, vehicles = deps.vehicle, dealers = deps.dealer, employees = app.employee,
         negotiations = deps.negotiation, contracts = app.contract, catalog = app.catalog,
         valuation = app.valuation, audit = app.audit,
     })

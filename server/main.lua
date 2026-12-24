@@ -51,6 +51,7 @@ CreateThread(function()
         Wait(60000)
         local ok, err = pcall(function()
             App.negotiation:expire()
+            App.inventory:expireConsignments(os.time())
         end)
         if not ok then log('error', 'maintenance loop: %s', tostring(err)) end
     end

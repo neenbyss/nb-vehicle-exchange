@@ -36,7 +36,16 @@ function VehicleService:registerUnit(identifier, name, unit)
     local plateNorm = Rules.normalizePlate(unit.plate)
     if plateNorm == '' then return nil, false end
     local existing = self.vehicles.findByPlate(plateNorm)
-    if existing then return existing, false end
+    if existing then
+        -- Condition and upgrades change in the world after registration.
+        if existing.ownerType == 'player' and existing.ownerRef == identifier and Integrations.garage ~= 'registry' then
+            local fresh = VehicleRules.fromGarageUnit(unit)
+            local fields = { mods = fresh.mods, engineHealth = fresh.engineHealth, bodyHealth = fresh.bodyHealth, vehicleRef = fresh.vehicleRef }
+            self.vehicles.update(existing.id, fields)
+            for key, value in pairs(fields) do existing[key] = value end
+        end
+        return existing, false
+    end
 
     local mapped = VehicleRules.fromGarageUnit(unit)
     local category = mapped.category or self.catalog:category(mapped.model)
@@ -306,6 +315,8 @@ function VehicleService:importVehicle(src, plate, ownerIdentifier, ownerName)
     if existing then return { success = false, error = 'vehicle_exists' } end
     local unit = Garage.findByPlate(ownerIdentifier, plateNorm)
     if not unit then
+        -- With a garage resource the car has to exist there; only the standalone registry can declare it.
+        if Integrations.garage ~= 'registry' then return { success = false, error = 'vehicle_missing' } end
         unit = { unitId = nil, plate = Rules.displayPlate(plate), model = 'unknown', ownerIdentifier = ownerIdentifier }
     end
     local vehicle = self:registerUnit(ownerIdentifier, ownerName, unit)

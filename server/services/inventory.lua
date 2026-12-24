@@ -37,7 +37,7 @@ function InventoryService:decorate(item, employee)
         slotId = item.slotId, contractId = item.contractId, saleContractId = item.saleContractId,
         createdAt = item.createdAt, updatedAt = item.updatedAt, soldAt = item.soldAt, closedAt = item.closedAt,
         ageDays = math.floor(ageSeconds / 86400), ageHours = math.floor(ageSeconds / 3600),
-        margin = seesCost and item.status == 'sold' and (item.listedPrice - item.acquisitionPrice) or nil,
+        margin = seesCost and item.status == 'sold' and item.source ~= 'consignment' and (item.listedPrice - item.acquisitionPrice) or nil,
         valuation = valuation,
         vehicle = {
             id = vehicle.id, plate = vehicle.plate, model = vehicle.model, modelLabel = vehicle.modelLabel,
@@ -81,11 +81,17 @@ function InventoryService:detail(src, dealerId, inventoryId)
     local view = self:decorate(item, employee)
     local seesFinance = Rules.dealerCan(employee.role, 'view_finance', employee.permissions)
     local related = {}
-    for _, contract in ipairs(seesFinance and self.contracts.listForDealer(dealerId, { limit = 100 }) or {}) do
+    for _, contract in ipairs(seesFinance and self.contracts:listDealer(dealerId, { limit = 100 }, true) or {}) do
         if contract.vehicleId == item.vehicleId then related[#related + 1] = contract end
     end
     view.contracts = related
-    local events = self.vehicles.eventsFor(item.vehicleId, 60, 0)
+    local events = {}
+    for i, event in ipairs((self.vehicles.eventsFor(item.vehicleId, 60, 0))) do
+        events[i] = {
+            id = event.id, type = event.type, origin = event.origin, createdAt = event.createdAt,
+            actorName = event.actorName, details = seesFinance and event.details or nil,
+        }
+    end
     view.events = events
     view.openNegotiation = self.negotiations.getOpenForInventory(item.id)
     return { success = true, data = view }
@@ -124,7 +130,7 @@ function InventoryService:updatePrice(src, dealerId, inventoryId, payload)
         after = { listedPrice = listed, minPrice = minPrice, by = identifier },
     })
     PublicEvent.emit('dealerInventoryChanged', 0, { dealerId = dealerId })
-    return { success = true, data = { item = self:decorate(self.inventory.get(inventoryId)) } }
+    return { success = true, data = { item = self:decorate(self.inventory.get(inventoryId), employee) } }
 end
 
 ---Withdraws a purchased vehicle from sale. Consigned vehicles are handled through the consignment flow.
@@ -151,7 +157,27 @@ function InventoryService:withdraw(src, dealerId, inventoryId, reason)
         before = { status = item.status }, after = { status = 'withdrawn' },
     })
     PublicEvent.emit('dealerInventoryChanged', 0, { dealerId = dealerId })
-    return { success = true, data = { item = self:decorate(self.inventory.get(inventoryId)) } }
+    return { success = true, data = { item = self:decorate(self.inventory.get(inventoryId), employee) } }
+end
+
+---Returns consigned vehicles whose agreement ran out to their owners. A listing under negotiation waits for it to close.
+---@param nowTs number
+---@return number released
+function InventoryService:expireConsignments(nowTs)
+    local released = 0
+    for _, item in ipairs(self.inventory.listExpiredConsignments(nowTs, 50)) do
+        if not self.negotiations.getOpenForInventory(item.id)
+            and self.inventory.transition(item.id, { 'consignment', 'available' }, 'withdrawn', { closedAt = nowTs }) then
+            self.vehicles.update(item.vehicleId, { transferStatus = 'available' })
+            self.vehicles.addEvent(item.vehicleId, 'consignment_end', 'system', {}, {
+                dealerId = item.dealerId, details = { expired = true },
+            })
+            self.dealers.clearSlotByVehicle(item.vehicleId, item.dealerId)
+            PublicEvent.emit('dealerInventoryChanged', 0, { dealerId = item.dealerId })
+            released = released + 1
+        end
+    end
+    return released
 end
 
 ---Public catalog of a published dealership: only available vehicles and commercial data.

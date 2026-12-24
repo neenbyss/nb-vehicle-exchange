@@ -78,6 +78,7 @@ function ContractService:createForNegotiation(negotiation)
     if negotiation.type == 'dealer_sale' and paymentMethod ~= 'cash' then paymentMethod = 'bank' end
 
     local conditions = meta.conditions or {}
+    local sellerIdentifier, sellerName = negotiation.sellerIdentifier, negotiation.sellerName
     local commission = nil
     local costBasis = nil
     local dealerRevenue = nil
@@ -90,6 +91,7 @@ function ContractService:createForNegotiation(negotiation)
         costBasis = item.acquisitionPrice
         if item.source == 'consignment' then
             local consignment = item.consignment or {}
+            sellerIdentifier, sellerName = consignment.ownerIdentifier, consignment.ownerName
             distribution = FinanceRules.consignmentSplit(price, consignment.commissionPercent or 0)
             ownerPayout, dealerRevenue = distribution.owner, distribution.dealer
             commission = FinanceRules.saleCommission(settings.commission, {
@@ -118,7 +120,7 @@ function ContractService:createForNegotiation(negotiation)
         issuedAt = now(),
         dealer = dealer and { id = dealer.id, name = dealer.name, society = dealer.society, logo = dealer.logo } or nil,
         employee = employee and { id = employee.id, identifier = employee.identifier, name = employee.name, role = employee.role } or nil,
-        seller = negotiation.sellerIdentifier and { identifier = negotiation.sellerIdentifier, name = negotiation.sellerName } or nil,
+        seller = sellerIdentifier and { identifier = sellerIdentifier, name = sellerName } or nil,
         buyer = (negotiation.buyerIdentifier or dealer) and {
             identifier = negotiation.buyerIdentifier or (dealer and ('dealer:' .. dealer.id)) or nil,
             name = negotiation.buyerName or (dealer and dealer.name) or nil,
@@ -144,7 +146,7 @@ function ContractService:createForNegotiation(negotiation)
         dealerId = negotiation.dealerId, dealerName = dealer and dealer.name or nil,
         vehicleId = vehicle.id, inventoryId = negotiation.inventoryId, negotiationId = negotiation.id,
         plate = vehicle.plate, model = vehicle.model, modelLabel = snapshot.vehicle.modelLabel, vehicleRef = vehicle.vehicleRef,
-        sellerIdentifier = negotiation.sellerIdentifier, sellerName = negotiation.sellerName,
+        sellerIdentifier = sellerIdentifier, sellerName = sellerName,
         buyerIdentifier = negotiation.buyerIdentifier or (dealer and ('dealer:' .. dealer.id)) or nil,
         buyerName = negotiation.buyerName or (dealer and dealer.name) or nil,
         employeeId = negotiation.employeeId, employeeIdentifier = negotiation.employeeIdentifier, employeeName = negotiation.employeeName,
@@ -255,6 +257,12 @@ function ContractService:completeNow(src, contractId)
     return self.transfer:complete(src, contractId)
 end
 
+---@param contractId number
+---@param signatures table
+function ContractService:recordSignatures(contractId, signatures)
+    self.contracts.update(contractId, { signatures = signatures })
+end
+
 ---Marks a pending contract as superseded when the price or conditions change.
 ---@param contractId number
 ---@return boolean
@@ -307,7 +315,9 @@ function ContractService:getForViewer(src, contractId)
     if not contract then return { success = false, error = 'contract_missing' } end
     local identifier = Framework.getIdentifier(src)
     local isAdmin = SafeEvent.Can(src, 'admin')
+    -- The owner of a consigned vehicle can read the sale made on their behalf without being a signing party.
     local participant = self:roleForIdentifier(contract, identifier) ~= nil
+        or (identifier ~= nil and identifier == contract.sellerIdentifier)
     local employee = contract.dealerId and identifier and self.employees:getByDealerIdentifier(contract.dealerId, identifier) or nil
     local isStaff = employee ~= nil and (employee.status == 'active' or employee.status == 'suspended')
     if not isAdmin and not participant and not isStaff then return { success = false, error = 'forbidden' } end

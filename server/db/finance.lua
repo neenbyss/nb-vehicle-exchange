@@ -75,6 +75,15 @@ end
 
 ---@param filters { dealerId?: number, type?: string, from?: number, to?: number, contractId?: number, limit?: number, offset?: number }
 ---@return table[] movements, number total
+function FinanceRepository.isReversed(movementId)
+    Migrations.await()
+    return (tonumber(MySQL.scalar.await(
+        ("SELECT COUNT(*) FROM `%s` WHERE `reference_type` = 'movement' AND `reference_id` = ?"):format(MOVEMENTS),
+        { movementId })) or 0) > 0
+end
+
+---@param filters table
+---@return table[] movements, number total
 function FinanceRepository.listMovements(filters)
     Migrations.await()
     filters = filters or {}

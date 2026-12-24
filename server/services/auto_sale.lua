@@ -10,7 +10,7 @@ function AutoSaleService.new(deps)
         transfer = deps.transfer,
         valuation = deps.valuation,
         audit = deps.audit,
-        db = deps,
+        db = deps.db,
         negotiationRepo = deps.negotiationRepo,
         vehicleRepo = deps.vehicleRepo,
         inventoryRepo = deps.inventoryRepo,

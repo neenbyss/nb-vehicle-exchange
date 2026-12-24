@@ -148,7 +148,7 @@ function AdminService:vehicleDetail(vehicleId)
     decorated.plates = self.vehicleRepo.platesFor(vehicleId)
     decorated.transfers = self.vehicleRepo.countTransfers(vehicleId)
     decorated.listing = self.inventoryRepo.getActiveByVehicle(vehicleId)
-    decorated.contracts = self.contractSvc:search({ plate = vehicle.plate, limit = 20 })
+    decorated.contracts = self.contractSvc:search({ vehicleId = vehicle.id, limit = 20 })
     return decorated
 end
 

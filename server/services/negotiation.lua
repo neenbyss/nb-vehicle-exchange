@@ -282,7 +282,9 @@ function NegotiationService:createDealerSale(src, payload)
         buyerName = payload.buyerName or (buyerSrc and Framework.getName(buyerSrc)) or buyerId
     end
     if not buyerId then return { success = false, error = 'buyer_required' } end
-    if buyerId == identifier then return { success = false, error = 'cannot_trade_self' } end
+    if buyerId == identifier or (item.consignment and buyerId == item.consignment.ownerIdentifier) then
+        return { success = false, error = 'cannot_trade_self' }
+    end
     if not buyerSrc then return { success = false, error = 'buyer_offline' } end
 
     local canDiscount = Rules.dealerCan(employee.role, 'apply_discount', employee.permissions)
@@ -396,9 +398,6 @@ function NegotiationService:requestConsignmentEnd(src, payload)
     local item = self.inventory.get(payload.inventoryId)
     if not item or item.source ~= 'consignment' then return { success = false, error = 'inventory_missing' } end
     if item.status == 'sold' or item.status == 'withdrawn' then return { success = false, error = 'inventory_closed' } end
-    if self.negotiations.getOpenForInventory(item.id) and item.status == 'negotiating' then
-        return { success = false, error = 'vehicle_in_deal' }
-    end
     local dealer = self.dealers.get(item.dealerId)
     if not dealer then return { success = false, error = 'dealer_missing' } end
     local actor = self:actor(src)
@@ -407,6 +406,10 @@ function NegotiationService:requestConsignmentEnd(src, payload)
     local isManager = employee ~= nil and Rules.dealerCan(employee.role, 'manage_consignment', employee.permissions)
     if not isOwner and not isManager then return { success = false, error = 'forbidden' } end
     local side = isOwner and 'seller' or 'dealer'
+    -- The owner waits for a live offer or an earlier request; the dealership ending it cancels them.
+    if side == 'seller' and self.negotiations.getOpenForInventory(item.id) then
+        return { success = false, error = 'vehicle_in_deal' }
+    end
     local conditions = { reason = type(payload.reason) == 'string' and payload.reason:sub(1, 240) or nil, inventoryId = item.id, endedBy = side }
     local id = self.negotiations.create({
         type = 'consignment_cancel', dealerId = item.dealerId, vehicleId = item.vehicleId, inventoryId = item.id,
@@ -426,7 +429,7 @@ function NegotiationService:requestConsignmentEnd(src, payload)
     -- The side that requested the cancellation confirms its part right away.
     local role = side == 'seller' and 'owner' or 'dealer'
     local signatures = ContractRules.withSignature(contract.signatures, role, { identifier = actor.identifier, name = actor.name, signedAt = now() })
-    self.contracts.update(contract.id, { signatures = signatures })
+    self.contracts:recordSignatures(contract.id, signatures)
     if side == 'dealer' then
         -- A manager can end a consignment directly; the contract completes with the dealership confirmation.
         local result = self.contracts:completeNow(src, contract.id)

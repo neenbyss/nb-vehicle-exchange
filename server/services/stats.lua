@@ -8,7 +8,7 @@ function StatsService.new(deps)
         finance = deps.finance,
         inventory = deps.inventory,
         negotiations = deps.negotiations,
-        employees = deps.employees,
+        staff = deps.employees,
         dealers = deps.dealers,
     }, StatsService)
 end
@@ -99,14 +99,16 @@ function StatsService:report(dealerId, period, from, to)
         end
         if contract.type == 'dealer_sale' then
             sales = sales + 1
-            revenue = revenue + contract.price
+            -- On a consignment the business only earns its share of the price.
+            local income = contract.dealerRevenue or contract.price
+            revenue = revenue + income
             local itemCost = contract.costBasis or 0
             cost = cost + itemCost
-            local saleMargin = contract.price - itemCost
+            local saleMargin = income - itemCost
             margin = margin + saleMargin
             commissions = commissions + (contract.commissionAmount or 0)
             bucket.sales = bucket.sales + 1
-            bucket.revenue = bucket.revenue + contract.price
+            bucket.revenue = bucket.revenue + income
             bucket.margin = bucket.margin + saleMargin
             local category = contract.content and contract.content.vehicle and contract.content.vehicle.category or 'other'
             byCategory[category] = (byCategory[category] or 0) + 1
@@ -183,7 +185,7 @@ end
 function StatsService:employees(dealerId, period, from, to)
     local fromTs, toTs = self:range(period, from, to)
     local list = {}
-    for _, employee in ipairs(self.employees:listByDealer(dealerId)) do
+    for _, employee in ipairs(self.staff:listByDealer(dealerId)) do
         local contracts = self.contracts.listForDealer(dealerId, { employeeIdentifier = employee.identifier, status = 'completed', limit = 200 })
         local sales, purchases, soldAmount, margin = 0, 0, 0, 0
         for _, contract in ipairs(contracts) do
@@ -191,7 +193,7 @@ function StatsService:employees(dealerId, period, from, to)
                 if contract.type == 'dealer_sale' then
                     sales = sales + 1
                     soldAmount = soldAmount + contract.price
-                    margin = margin + (contract.price - (contract.costBasis or 0))
+                    margin = margin + ((contract.dealerRevenue or contract.price) - (contract.costBasis or 0))
                 elseif contract.type == 'dealer_purchase' then
                     purchases = purchases + 1
                 end

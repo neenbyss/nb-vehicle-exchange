@@ -27,10 +27,16 @@ local function buildRecord(vehicle, includeOwner)
         if entry.plateNorm ~= vehicle.plateNorm then previousPlates[#previousPlates + 1] = entry.plate end
     end
     local transfers, owners = {}, {}
+    -- The actor of an event is the employee who handled it; whoever gave the vehicle up is named on its contract.
+    local function previousOwner(event)
+        local contract = event.contractId and ContractRepository.get(event.contractId)
+        if not contract then return nil end
+        local name = contract.sellerIdentifier and contract.sellerName or contract.dealerName
+        return name and { name = name, identifier = contract.sellerIdentifier, date = event.createdAt, type = event.type } or nil
+    end
     for _, event in ipairs(events) do
         if event.type == 'purchase' or event.type == 'sale' or event.type == 'transfer' or event.type == 'dealer_intake' or event.type == 'dealer_out' then
             local detail = event.details or {}
-            local target = detail.to or detail.from
             local entry = {
                 date = event.createdAt, type = event.type,
                 from = type(detail.from) == 'string' and detail.from or nil,
@@ -39,12 +45,10 @@ local function buildRecord(vehicle, includeOwner)
                 contractId = includeOwner and event.contractId or nil,
             }
             transfers[#transfers + 1] = entry
-            if event.actorName and event.actorName ~= '' then
-                owners[#owners + 1] = { name = event.actorName, date = event.createdAt, type = event.type }
-            end
+            if includeOwner then owners[#owners + 1] = previousOwner(event) end
         end
     end
-    local contracts = ContractRepository.search({ plate = vehicle.plate, limit = 20 })
+    local contracts = ContractRepository.search({ vehicleId = vehicle.id, limit = 20 })
     local references = {}
     for i, contract in ipairs(contracts) do
         references[i] = { number = contract.number, type = contract.type, date = contract.completedAt or contract.createdAt, status = contract.status }

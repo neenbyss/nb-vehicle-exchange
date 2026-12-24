@@ -94,11 +94,15 @@ function DealerService:draftOf(dealer)
     if type(dealer.draft) == 'table' and next(dealer.draft) ~= nil then
         return dealer.draft
     end
+    local slots = {}
+    for i, slot in ipairs(dealer.id and self.dealers.listSlots(dealer.id) or {}) do
+        slots[i] = { id = slot.id, code = slot.code, coords = slot.coords, heading = slot.heading }
+    end
     return {
         name = dealer.name, description = dealer.description, logo = dealer.logo, accent = dealer.accent,
         location = dealer.location, attention = dealer.attention, society = dealer.society,
         societyAccount = dealer.societyAccount, ownerIdentifier = dealer.ownerIdentifier, ownerName = dealer.ownerName,
-        managerIdentifier = dealer.managerIdentifier, settings = self:normalizeSettings(dealer.settings), slots = {},
+        managerIdentifier = dealer.managerIdentifier, settings = self:normalizeSettings(dealer.settings), slots = slots,
     }
 end
 
@@ -237,7 +241,7 @@ function DealerService:publish(src, dealerId, payload)
         location = profile.location, attention = profile.attention, society = profile.society,
         societyAccount = profile.societyAccount, ownerIdentifier = profile.ownerIdentifier, ownerName = ownerName,
         managerIdentifier = profile.managerIdentifier, status = 'published', settings = profile.settings,
-        draft = nil, publishedAt = dealer.publishedAt or now(),
+        draft = {}, publishedAt = dealer.publishedAt or now(),
     })
     self:applySlots(src, dealerId, profile.slots)
     self:ensureOwner(dealerId, profile.ownerIdentifier, ownerName)
@@ -254,6 +258,12 @@ end
 ---@param name string
 function DealerService:ensureOwner(dealerId, identifier, name)
     if not identifier or identifier == '' then return end
+    for _, employee in ipairs(self.employees:listByDealer(dealerId)) do
+        if employee.role == 'owner' and employee.identifier ~= identifier then
+            self.employees:updateRecord(employee.id, { role = 'manager' })
+            self.employees:addEvent(employee.id, dealerId, 'updated', { before = { role = 'owner' }, after = { role = 'manager' } }, { identifier = 'system', name = 'system' })
+        end
+    end
     local existing = self.employees:getByDealerIdentifier(dealerId, identifier)
     if existing then
         if existing.role ~= 'owner' then self.employees:updateRecord(existing.id, { role = 'owner', status = 'active', firedAt = 0 }) end
@@ -286,11 +296,13 @@ function DealerService:enable(src, dealerId)
     local dealer = self.dealers.get(dealerId)
     if not dealer then return { success = false, error = 'dealer_missing' } end
     if dealer.status ~= 'disabled' then return { success = false, error = 'dealer_not_disabled' } end
-    self.dealers.update(dealerId, { status = 'published' })
+    -- A draft that was disabled goes back to being a draft: only publishing validates it.
+    local status = dealer.publishedAt and 'published' or 'draft'
+    self.dealers.update(dealerId, { status = status })
     self.audit:log(src, 'dealer_enabled', {
-        referenceType = 'dealer', referenceId = dealerId, before = { status = dealer.status }, after = { status = 'published' },
+        referenceType = 'dealer', referenceId = dealerId, before = { status = dealer.status }, after = { status = status },
     })
-    PublicEvent.emit('dealerPublished', src, { dealerId = dealerId, name = dealer.name })
+    if status == 'published' then PublicEvent.emit('dealerPublished', src, { dealerId = dealerId, name = dealer.name }) end
     return { success = true, data = { dealer = self.dealers.get(dealerId) } }
 end
 

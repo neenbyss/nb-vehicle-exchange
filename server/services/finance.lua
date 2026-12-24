@@ -8,6 +8,7 @@ function FinanceService.new(deps)
         dealers = deps.dealers,
         employees = deps.employees,
         audit = deps.audit,
+        reversing = {},
     }, FinanceService)
 end
 
@@ -184,10 +185,19 @@ end
 ---@param reason string
 ---@return table envelope
 function FinanceService:reverseMovement(src, movementId, reason)
+    if self.reversing[movementId] then return { success = false, error = 'operation_in_progress' } end
+    self.reversing[movementId] = true
+    local ok, result = pcall(self.applyReversal, self, src, movementId, reason)
+    self.reversing[movementId] = nil
+    if not ok then error(result, 0) end
+    return result
+end
+
+function FinanceService:applyReversal(src, movementId, reason)
     local movement = self.finance.getMovement(movementId)
     if not movement then return { success = false, error = 'movement_missing' } end
     if type(reason) ~= 'string' or #reason < 3 then return { success = false, error = 'reason_required' } end
-    if movement.type == 'reversal' then return { success = false, error = 'already_reversed' } end
+    if movement.type == 'reversal' or self.finance.isReversed(movement.id) then return { success = false, error = 'already_reversed' } end
     local dealer = self.dealers.get(movement.dealerId)
     if not dealer then return { success = false, error = 'dealer_missing' } end
     local delta = -movement.amount

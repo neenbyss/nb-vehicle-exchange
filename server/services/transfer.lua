@@ -50,6 +50,28 @@ function TransferService.srcOf(identifier)
     return Framework.getSourceFromIdentifier(identifier)
 end
 
+---@param plateNorm string
+---@return number[] entities world vehicles carrying that plate
+local function worldVehicles(plateNorm)
+    local found = {}
+    for _, entity in ipairs(GetAllVehicles()) do
+        if Rules.normalizePlate(GetVehicleNumberPlateText(entity)) == plateNorm then found[#found + 1] = entity end
+    end
+    return found
+end
+
+---@param src number
+---@param plateNorm string
+---@return boolean
+local function isNearVehicle(src, plateNorm)
+    local range = tonumber(Config.Transfer.vehicleDistance) or 25.0
+    local origin = GetEntityCoords(GetPlayerPed(src))
+    for _, entity in ipairs(worldVehicles(plateNorm)) do
+        if #(origin - GetEntityCoords(entity)) <= range then return true end
+    end
+    return false
+end
+
 ---@param contract table
 ---@return table|nil dealer, table|nil settings
 function TransferService:dealerOf(contract)
@@ -92,6 +114,9 @@ function TransferService:validate(contract)
         if Framework.getMoney(buyerSrc, accountFor(contract.paymentMethod)) < contract.price then
             return false, 'insufficient_funds', ctx
         end
+        if Config.Transfer.requireNearVehicle and not isNearVehicle(sellerSrc, vehicle.plateNorm) then
+            return false, 'vehicle_not_nearby', ctx
+        end
         ctx.buyerSrc, ctx.sellerSrc = buyerSrc, sellerSrc
     elseif contract.type == 'dealer_purchase' then
         if vehicle.ownerType ~= 'player' or vehicle.ownerRef ~= contract.sellerIdentifier then
@@ -109,6 +134,9 @@ function TransferService:validate(contract)
         if not dealer or dealer.status ~= 'published' then return false, 'dealer_unavailable', ctx end
         local sellerSrc = self.srcOf(contract.sellerIdentifier)
         if not sellerSrc then return false, 'party_offline', ctx end
+        if Config.Transfer.requireNearVehicle and not isNearVehicle(sellerSrc, vehicle.plateNorm) then
+            return false, 'vehicle_not_nearby', ctx
+        end
         local balance = Billing.getBalance(dealer)
         if balance < contract.price then return false, 'insufficient_funds', ctx end
         ctx.dealer, ctx.sellerSrc, ctx.balance = dealer, sellerSrc, balance
@@ -262,6 +290,37 @@ function TransferService:reverseMoney(contract, ctx, moved)
     return true
 end
 
+---Moves the garage record from one player to the other, delivering a new one when there is none to move.
+---@param contract table
+---@param vehicle table
+---@param garageName string
+---@return boolean ok, string|nil error, string|nil unitId
+function TransferService:handOver(contract, vehicle, garageName)
+    local sellerUnit = vehicle.vehicleRef or (Garage.findByPlate(contract.sellerIdentifier, vehicle.plateNorm) or {}).unitId
+    if sellerUnit and Garage.transfer(sellerUnit, contract.sellerIdentifier, contract.buyerIdentifier) then
+        return true, nil, sellerUnit
+    end
+    local ok, unitId, err = Garage.deliver(contract.buyerIdentifier, {
+        model = vehicle.model, modelHash = GetHashKey(vehicle.model), plate = vehicle.plate, mods = vehicle.mods,
+        engineHealth = vehicle.engineHealth, bodyHealth = vehicle.bodyHealth, color = vehicle.color, garage = garageName,
+    })
+    if not ok then return false, err or 'garage_unavailable' end
+    return true, nil, unitId
+end
+
+---Copies condition and upgrades from the garage, which is where they change while the player drives.
+---@param contract table
+---@param vehicle table
+---@return table|nil unit
+function TransferService:refreshFromGarage(contract, vehicle)
+    local unit = Garage.findByPlate(contract.sellerIdentifier, vehicle.plateNorm)
+    if not unit or Garage.name == 'registry' then return unit end
+    local fields = { mods = unit.props, engineHealth = unit.engineHealth, bodyHealth = unit.bodyHealth }
+    self.vehicles.update(vehicle.id, fields)
+    for key, value in pairs(fields) do vehicle[key] = value end
+    return unit
+end
+
 ---Transfers ownership in the registry and the garage. Returns ok, error.
 ---@param contract table
 ---@param ctx table
@@ -269,27 +328,16 @@ end
 function TransferService:moveOwnership(contract, ctx)
     local vehicle = ctx.vehicle
     if contract.type == 'player_sale' then
-        local sellerUnit = vehicle.vehicleRef or (Garage.findByPlate(contract.sellerIdentifier, vehicle.plateNorm) or {}).unitId
-        local transferred, unitId = false, nil
-        if sellerUnit then
-            local ok = Garage.transfer(sellerUnit, contract.sellerIdentifier, contract.buyerIdentifier)
-            if ok then transferred, unitId = true, sellerUnit end
-        end
-        if not transferred then
-            local ok, newUnit, err = Garage.deliver(contract.buyerIdentifier, {
-                model = vehicle.model, modelHash = GetHashKey(vehicle.model), plate = vehicle.plate,
-                mods = vehicle.mods, garage = Config.Transfer.defaultGarage,
-            })
-            if not ok then return false, err or 'garage_unavailable' end
-            unitId = newUnit
-        end
+        local ok, err, unitId = self:handOver(contract, vehicle, Config.Transfer.defaultGarage)
+        if not ok then return false, err end
         self.vehicles.update(vehicle.id, {
             ownerType = 'player', ownerRef = contract.buyerIdentifier, ownerName = contract.buyerName,
             acquiredAt = now(), transferStatus = 'available', vehicleRef = unitId, source = 'exchange',
         })
         return true, nil
     elseif contract.type == 'dealer_purchase' then
-        local sellerUnit = vehicle.vehicleRef or (Garage.findByPlate(contract.sellerIdentifier, vehicle.plateNorm) or {}).unitId
+        local unit = self:refreshFromGarage(contract, vehicle)
+        local sellerUnit = vehicle.vehicleRef or (unit and unit.unitId)
         if sellerUnit then
             local ok, err = Garage.takeOwnership(sellerUnit, contract.sellerIdentifier)
             if not ok and err ~= 'garage_unit_missing' then return false, err or 'garage_unavailable' end
@@ -303,10 +351,16 @@ function TransferService:moveOwnership(contract, ctx)
         local behavior = Config.Transfer.noSlotBehavior
         local garageName = (behavior == 'temporary_depot' or behavior == 'commercial_garage')
             and Config.Transfer.depotGarage or Config.Transfer.defaultGarage
-        local ok, unitId, err = Garage.deliver(contract.buyerIdentifier, {
-            model = vehicle.model, modelHash = GetHashKey(vehicle.model), plate = vehicle.plate,
-            mods = vehicle.mods, garage = garageName,
-        })
+        -- A consigned vehicle is still in its owner's garage, while dealership stock has no garage record.
+        local ok, err, unitId
+        if contract.distribution then
+            ok, err, unitId = self:handOver(contract, vehicle, garageName)
+        else
+            ok, unitId, err = Garage.deliver(contract.buyerIdentifier, {
+                model = vehicle.model, modelHash = GetHashKey(vehicle.model), plate = vehicle.plate, mods = vehicle.mods,
+                engineHealth = vehicle.engineHealth, bodyHealth = vehicle.bodyHealth, color = vehicle.color, garage = garageName,
+            })
+        end
         if not ok then return false, err or 'garage_unavailable' end
         self.vehicles.update(vehicle.id, {
             ownerType = 'player', ownerRef = contract.buyerIdentifier, ownerName = contract.buyerName,
@@ -321,6 +375,18 @@ function TransferService:moveOwnership(contract, ctx)
         return true, nil
     end
     return true, nil
+end
+
+---Closes the other offers and requests on a listing that just left the dealership.
+---@param inventoryId number
+---@param keepId number|nil
+function TransferService:closeCompeting(inventoryId, keepId)
+    for _ = 1, 10 do
+        local open = self.negotiations.getOpenForInventory(inventoryId, keepId)
+        if not open then return end
+        if not self.negotiations.transition(open.id, { 'pending', 'negotiating', 'price_agreed', 'pending_signature' }, 'cancelled', { closedAt = now() }) then return end
+        if open.contractId then self.contracts.transition(open.contractId, 'pending_signature', 'cancelled') end
+    end
 end
 
 ---@param contract table
@@ -353,6 +419,7 @@ function TransferService:updateInventory(contract, ctx)
             end
         end
         self.dealers.clearSlotByVehicle(contract.vehicleId, contract.dealerId)
+        self:closeCompeting(item.id, contract.negotiationId)
         return true, nil
     elseif contract.type == 'consignment' then
         local existing = self.inventory.getByContract(contract.id)
@@ -377,6 +444,7 @@ function TransferService:updateInventory(contract, ctx)
         if item and item.status ~= 'withdrawn' and item.status ~= 'sold' then
             self.inventory.transition(item.id, { 'available', 'consignment', 'negotiating', 'reserved' }, 'withdrawn', { closedAt = now() })
         end
+        if item then self:closeCompeting(item.id, contract.negotiationId) end
         if contract.vehicleId then self.dealers.clearSlotByVehicle(contract.vehicleId, contract.dealerId) end
         return true, nil
     end
@@ -546,6 +614,15 @@ function TransferService:result(contract)
     }
 end
 
+---The previous owner must not keep a usable copy of the vehicle in the world.
+---@param contract table
+function TransferService:evict(contract)
+    if not Config.Transfer.evictPhysicalVehicle then return end
+    local vehicle = self.vehicles.getById(contract.vehicleId)
+    if not vehicle then return end
+    for _, entity in ipairs(worldVehicles(vehicle.plateNorm)) do DeleteEntity(entity) end
+end
+
 ---@param contract table
 ---@param actorSrc number
 function TransferService:announce(contract, actorSrc)
@@ -571,7 +648,9 @@ function TransferService:announce(contract, actorSrc)
 
     local transfers = contract.type == 'player_sale' or contract.type == 'dealer_purchase' or contract.type == 'dealer_sale'
     if transfers then
-        local oldSrc = self.srcOf(contract.type == 'dealer_sale' and contract.sellerIdentifier or contract.sellerIdentifier)
+        -- Dealership stock has no previous owner's copy: the showroom car is a local display.
+        if contract.type ~= 'dealer_sale' or contract.distribution then self:evict(contract) end
+        local oldSrc = self.srcOf(contract.sellerIdentifier)
         local newSrc = self.srcOf(contract.type == 'dealer_purchase' and nil or contract.buyerIdentifier)
         if Config.Transfer.keys.revokeOld and oldSrc then Hooks.revokeVehicleKeys(oldSrc, contract.plate) end
         if Config.Transfer.keys.handover and newSrc then Hooks.giveVehicleKeys(newSrc, 0, contract.plate) end

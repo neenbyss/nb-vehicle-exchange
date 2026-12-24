@@ -217,6 +217,7 @@ function ContractRepository.search(filters)
         where:add("(`seller_name` LIKE ? ESCAPE '!' OR `buyer_name` LIKE ? ESCAPE '!' OR `seller_identifier` LIKE ? ESCAPE '!' OR `buyer_identifier` LIKE ? ESCAPE '!')", like, like, like, like)
     end
     if tonumber(filters.dealerId) then where:add('`dealer_id` = ?', tonumber(filters.dealerId)) end
+    if tonumber(filters.vehicleId) then where:add('`vehicle_id` = ?', tonumber(filters.vehicleId)) end
     if type(filters.employee) == 'string' and filters.employee ~= '' then
         local like = '%' .. DbHelpers.like(filters.employee:match('^%s*(.-)%s*$')) .. '%'
         where:add("(`employee_name` LIKE ? ESCAPE '!' OR `employee_identifier` LIKE ? ESCAPE '!')", like, like)

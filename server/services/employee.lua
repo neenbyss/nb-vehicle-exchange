@@ -122,7 +122,7 @@ function EmployeeService:activityStats(employee, from, to)
             if contract.type == 'dealer_sale' then
                 sales = sales + 1
                 soldAmount = soldAmount + contract.price
-                margin = margin + (contract.price - (contract.costBasis or 0))
+                margin = margin + ((contract.dealerRevenue or contract.price) - (contract.costBasis or 0))
             elseif contract.type == 'dealer_purchase' then
                 purchases = purchases + 1
             end

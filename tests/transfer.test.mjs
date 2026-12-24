@@ -17,6 +17,14 @@ Config = {}
 cache = { resource = 'nb-vehicle-exchange' }
 lib = { print = { warn = function() end, error = function() end, info = function() end } }
 function GetHashKey() return 1 end
+World = {}
+Distance = {}
+function GetAllVehicles() local list = {}; for entity in pairs(World) do list[#list + 1] = entity end; return list end
+function GetVehicleNumberPlateText(entity) return World[entity] end
+function DeleteEntity(entity) World[entity] = nil end
+function GetPlayerPed(src) return src end
+local point = setmetatable({}, { __sub = function(a, b) return setmetatable({ d = math.abs(a.x - b.x) }, { __len = function(v) return v.d end }) end })
+function GetEntityCoords(entity) return setmetatable({ x = Distance[entity] or 0 }, getmetatable(point)) end
 function assertEq(actual, expected, label)
   if actual ~= expected then
     error(string.format('%s: expected %s, got %s', tostring(label), tostring(expected), tostring(actual)), 2)
@@ -348,6 +356,32 @@ test('instant deal: a failure that moved nothing closes the document, one that d
       assertEq(reversed.error, 'payment_failed', 'money went out and came back')
       assertEq(cancelled, 1, 'document kept')
       assertEq(Ops['contract:5:complete'].status, 'failed', 'kept for administration')
+    `);
+  });
+});
+
+test('transfer: the seller loses the vehicle that is standing in the world', async () => {
+  await withTransfer((run) => {
+    run(`
+      World = { [70] = 'DL02RS ', [71] = 'OTHER' }
+      assertTrue(Transfer:complete(2, 5).success, 'sale completes')
+      assertEq(World[70], nil, 'sold vehicle removed')
+      assertEq(World[71], 'OTHER', 'other vehicles stay')
+    `);
+  });
+});
+
+test('transfer: requireNearVehicle blocks a sale before any money moves', async () => {
+  await withTransfer((run) => {
+    run(`
+      Config.Transfer.requireNearVehicle = true
+      World = { [70] = 'DL02RS' }
+      Distance[70] = 500
+      local result = Transfer:complete(2, 5)
+      assertEq(result.error, 'vehicle_not_nearby', 'far from the vehicle')
+      assertEq(Bank[2], 5000, 'nobody is charged')
+      Distance[70] = 5
+      assertTrue(Transfer:complete(2, 5).success, 'completes next to it')
     `);
   });
 });

@@ -142,6 +142,20 @@ function InventoryRepository.list(filters)
     return list, total
 end
 
+---@param nowTs number
+---@param limit number
+---@return table[]
+function InventoryRepository.listExpiredConsignments(nowTs, limit)
+    Migrations.await()
+    local rows = MySQL.query.await(
+        ([[SELECT `id` FROM `%s` WHERE `status` = 'consignment'
+            AND CAST(JSON_UNQUOTE(JSON_EXTRACT(`consignment`, '$.expiresAt')) AS UNSIGNED) BETWEEN 1 AND ? LIMIT %d]]):format(TABLE, limit),
+        { nowTs }) or {}
+    local expired = {}
+    for i, row in ipairs(rows) do expired[i] = InventoryRepository.get(tonumber(row.id)) end
+    return expired
+end
+
 ---@param contractId number
 ---@return table|nil
 function InventoryRepository.getByContract(contractId)

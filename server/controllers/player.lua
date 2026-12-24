@@ -287,7 +287,7 @@ RpcRouter.operation('listDealerCatalog', {
     schema = {
         dealerId = ID,
         search = { type = 'string', maxLength = 64 }, category = { type = 'string', maxLength = 32 },
-        minPrice = OPT_ID, maxPrice = OPT_ID, sort = { type = 'string', enum = { 'price_asc', 'price_desc', 'oldest', 'age' } },
+        minPrice = OPT_ID, maxPrice = OPT_ID, sort = { type = 'string', enum = { 'newest', 'price_asc', 'price_desc', 'oldest', 'age' } },
         limit = { type = 'integer', min = 1, max = 100 }, offset = { type = 'integer', min = 0, max = 100000 },
     },
     rateLimit = { maxRequests = 20, windowMs = 1000 },
@@ -299,7 +299,7 @@ RpcRouter.operation('listDealerCatalog', {
 RpcRouter.operation('getDealerCatalogItem', {
     schema = { inventoryId = ID },
     rateLimit = { maxRequests = 20, windowMs = 1000 },
-    handler = function(_, payload)
+    handler = function(src, payload)
         local item = App.db.inventory.get(payload.inventoryId)
         if not item then return { success = false, error = 'inventory_missing' } end
         local dealer = App.db.dealer.get(item.dealerId)
@@ -309,6 +309,7 @@ RpcRouter.operation('getDealerCatalogItem', {
         local autoPrice, autoMethod = App.autoSale:quoteSale(item, settings)
         return { success = true, data = {
             autoSalePrice = autoPrice, autoSaleMethod = autoMethod,
+            ownedByViewer = item.consignment ~= nil and item.consignment.ownerIdentifier == Framework.getIdentifier(src),
             id = item.id, dealerId = item.dealerId, status = item.status, source = item.source,
             listedPrice = item.listedPrice, ageDays = math.floor(math.max(0, os.time() - item.createdAt) / 86400),
             dealer = { id = dealer.id, name = dealer.name, description = dealer.description, logo = dealer.logo, accent = dealer.accent, location = dealer.location, attention = dealer.attention },

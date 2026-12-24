@@ -74,11 +74,11 @@ end
 
 ---@param inventoryId number
 ---@return table|nil open negotiation of an inventory listing
-function NegotiationRepository.getOpenForInventory(inventoryId)
+function NegotiationRepository.getOpenForInventory(inventoryId, excludeId)
     Migrations.await()
     local raw = MySQL.single.await(
-        ("SELECT %s FROM `%s` WHERE `inventory_id` = ? AND `status` IN ('pending','negotiating','price_agreed','pending_signature') ORDER BY `id` DESC LIMIT 1"):format(COLUMNS, NEGOTIATIONS),
-        { inventoryId })
+        ("SELECT %s FROM `%s` WHERE `inventory_id` = ? AND `id` <> ? AND `status` IN ('pending','negotiating','price_agreed','pending_signature') ORDER BY `id` DESC LIMIT 1"):format(COLUMNS, NEGOTIATIONS),
+        { inventoryId, tonumber(excludeId) or 0 })
     return toRow(raw)
 end
 
