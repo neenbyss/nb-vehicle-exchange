@@ -134,6 +134,7 @@ El panel empresarial enseña a cada puesto solo sus secciones. Por ejemplo, rece
 3. El vehículo entra en `Inventario` como consignación y puede exhibirse.
 4. Cuando se vende, el importe se reparte entre el titular y el negocio según la comisión.
 5. Si el titular quiere retirarlo, abre la ficha del vehículo en `Mis vehículos` y pulsa `Solicitar retirada`.
+6. Si el plazo vence sin venta, el vehículo sale del inventario y vuelve a estar libre para su titular.
 
 **Resultado:** el titular recibe su parte, el negocio su comisión y el documento queda completado.
 

@@ -134,6 +134,7 @@ The business panel shows each position only its own sections. For example, recep
 3. The vehicle enters `Inventory` as consignment and can be exhibited.
 4. When it sells, the payment is split between the holder and the business according to the commission.
 5. If the holder wants it back, they open the vehicle file in `My vehicles` and press `Request withdrawal`.
+6. If the term ends without a sale, the vehicle leaves the inventory and is free for its holder again.
 
 **Result:** the holder receives their share, the business its commission and the document is completed.
 

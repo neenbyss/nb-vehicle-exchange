@@ -24,6 +24,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Consignment: no sale of a consigned vehicle could complete, and withdrawing one always failed. An expired consignment now releases the vehicle and its showroom slot on its own. The holder can no longer buy their own car or block the dealership with an open offer.
+- Automatic sale, automatic purchase and the attention request failed on every use.
+- The player catalog always answered with an error, the inventory sheet and the price change broke, and the statistics tab never loaded.
+- Delivering a sold vehicle to the garage failed when the plate already existed, and a resale reset its engine, body and latest upgrades.
+- `requireNearVehicle` and `evictPhysicalVehicle` in `config/transfer.lua` had no effect. Both work now; with the default settings the seller's vehicle is removed from the world when the sale completes.
+- Publishing a dealership a second time could drop its showroom assignments and the manager's settings; enabling a never-published draft published it; changing the holder left the previous one in full control, who now becomes manager.
+- A finance movement could be reversed twice, creating money.
+- Police and vehicle records listed staff names as previous owners and lost their documents after a plate change.
+- Importing a vehicle that is not in the garage no longer invents one.
+- Catalog sheet: the consignment label appeared twice and a sold vehicle still offered staff attention.
+
 - Business and administration panels stayed busy and stopped responding after almost any action, because the action waited for its own refresh.
 - Staff were never offered the dealership's signature, so purchases, sales and consignments made by a dealership could not be completed from the tablet.
 - Valuation: installed upgrades were matched by names the garage never uses (`engine` instead of `modEngine`), so real upgrades added nothing while the wheel type counted as one. Estimates, suggested prices and automatic purchase offers now follow the installed upgrades, so they change for tuned vehicles.
