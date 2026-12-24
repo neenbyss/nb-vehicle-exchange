@@ -736,6 +736,7 @@ export interface CatalogItem {
   autoSale: boolean;
   autoSalePrice?: number;
   autoSaleMethod?: 'bank' | 'cash';
+  ownedByViewer?: boolean;
   display: DealerSettings['display'];
   open: boolean;
 }

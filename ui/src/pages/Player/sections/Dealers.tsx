@@ -172,7 +172,7 @@ export function CatalogItemView({ item, wallet, busy, onBack, onBuy, onAttention
   const [confirming, setConfirming] = useState(false);
   const vehicle = item.vehicle;
   const valuation = item.valuation;
-  const canBuy = item.autoSale && item.open && (item.status === 'available' || item.status === 'consignment');
+  const canBuy = !item.ownedByViewer && item.autoSale && item.open && (item.status === 'available' || item.status === 'consignment');
   // The server decides what is charged; the sheet only shows it.
   const charge = canBuy ? item.autoSalePrice ?? item.listedPrice : item.listedPrice;
   const account = item.autoSaleMethod === 'cash' ? 'cash' : 'bank';
@@ -187,7 +187,7 @@ export function CatalogItemView({ item, wallet, busy, onBack, onBuy, onAttention
           <VehicleImage src={vehicle.photo} alt={vehicle.modelLabel || vehicle.model} />
           <div className="vx-hero-media-tags">
             <StatusTag domain="inventory" status={item.status} />
-            {item.source === 'consignment' && <StatusTag domain="inventory" status="consignment" />}
+            {item.source === 'consignment' && item.status !== 'consignment' && <StatusTag domain="inventory" status="consignment" />}
           </div>
         </div>
         <div className="vx-hero-body">
@@ -211,7 +211,14 @@ export function CatalogItemView({ item, wallet, busy, onBack, onBuy, onAttention
             </div>
           </div>
 
-          {canBuy ? (
+          {item.status === 'sold' ? null : item.ownedByViewer ? (
+            <div className="vx-banner">
+              <div>
+                <strong>{t('dealers.own_title')}</strong>
+                <span>{t('dealers.own_body')}</span>
+              </div>
+            </div>
+          ) : canBuy ? (
             <div className="vx-banner">
               <div>
                 <strong>{t('dealers.auto_sale_title')}</strong>
