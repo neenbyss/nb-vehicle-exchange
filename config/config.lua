@@ -2,8 +2,8 @@
 -- Tags: [EDIT] safe to change | [ADV] advanced, read docs first | [CORE] structural, do not change | [AUTO] 'auto' detects the installed resource
 Config = {}
 
-Config.Locale = 'es'                    -- [EDIT] 'auto' uses setr nb:locale, else ox_lib's language; a file name in locales/ forces it
-Config.Debug = true                     -- [EDIT] print verbose server diagnostics
+Config.Locale = 'auto'                  -- [EDIT] 'auto' uses setr nb:locale, else ox_lib's language; a file name in locales/ forces it
+Config.Debug = false                    -- [EDIT] print verbose server diagnostics
 
 Config.Integrations = {
     framework = 'auto',                 -- [AUTO] 'qbx' | 'qb' | 'esx' | 'standalone'
