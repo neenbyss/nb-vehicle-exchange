@@ -2,7 +2,7 @@
 title: Integrations
 description: Frameworks, garages, business accounts, police and vehicle photos that nb-vehicle-exchange detects automatically.
 resource: nb-vehicle-exchange
-version: 1.0.0
+version: 1.1.0
 page: integraciones
 ---
 

@@ -2,7 +2,7 @@
 
 Neenbyss Vehicle Exchange — used vehicle marketplace, dealerships, digital documents and vehicle history.
 
-**Versión / Version:** 1.0.0 · ESX · QBCore · Qbox
+**Versión / Version:** 1.1.0 · ESX · QBCore · Qbox
 
 | Español | English |
 |---|---|

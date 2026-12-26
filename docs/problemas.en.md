@@ -2,7 +2,7 @@
 title: Common errors
 description: Frequent nb-vehicle-exchange symptoms, their cause and how to fix them.
 resource: nb-vehicle-exchange
-version: 1.0.0
+version: 1.1.0
 page: problemas
 ---
 

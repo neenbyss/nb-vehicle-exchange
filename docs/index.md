@@ -2,7 +2,7 @@
 title: nb-vehicle-exchange
 description: Compraventa de vehículos usados entre jugadores, concesionarios, negociación, documentos digitales e historial.
 resource: nb-vehicle-exchange
-version: 1.0.0
+version: 1.1.0
 page: index
 ---
 

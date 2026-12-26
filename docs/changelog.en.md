@@ -2,11 +2,38 @@
 title: Changelog
 description: Changes in each nb-vehicle-exchange version.
 resource: nb-vehicle-exchange
-version: 1.0.0
+version: 1.1.0
 page: changelog
 ---
 
 # Changelog
+
+## 1.1.0 - 2026-12-26
+
+### Added
+
+- Consignments are created from **Purchases**, in the business panel.
+- On-screen notifications appear in `nb-hud` while it runs. Without it, they still use `ox_lib`.
+
+### Changed
+
+- The player tablet shows only personal matters. The business and administration panels are separate.
+- Each employee sees only the sections and data their position allows.
+- In the Creator you pick people by name, and a position is saved when you capture it.
+- The catalog has a maximum price filter, and the vehicle sheet shows the condition of engine and body.
+
+### Fixed
+
+- Sales, purchases and consignments complete once both sides sign.
+- An interrupted payment, or one whose refund failed, is no longer charged twice. It waits for manual review.
+- Valuation counts the upgrades that are really installed.
+- Walking away from one dealership no longer removes the vehicles on display in the others.
+- Panels no longer stay blocked after an action.
+
+### Security
+
+- Only its owner and the dealership staff see the private data of a vehicle.
+- The minimum negotiable price is no longer sent to players.
 
 ## 1.0.0 - 2026-12-22
 

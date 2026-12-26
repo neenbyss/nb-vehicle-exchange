@@ -2,11 +2,38 @@
 title: Changelog
 description: Cambios de cada versión de nb-vehicle-exchange.
 resource: nb-vehicle-exchange
-version: 1.0.0
+version: 1.1.0
 page: changelog
 ---
 
 # Changelog
+
+## 1.1.0 - 2026-12-26
+
+### Añadido
+
+- Las consignaciones se crean desde **Compras**, en el panel del negocio.
+- Los avisos en pantalla salen en `nb-hud` cuando está encendido. Sin él, siguen saliendo con `ox_lib`.
+
+### Cambiado
+
+- La tablet del jugador muestra solo sus asuntos. Los paneles de negocio y de administración están aparte.
+- Cada empleado ve solo las secciones y los datos que permite su puesto.
+- En el Creator eliges a las personas por nombre y la posición se guarda al capturarla.
+- El catálogo tiene filtro de precio máximo, y la ficha muestra el estado del motor y la carrocería.
+
+### Corregido
+
+- Las ventas, las compras y las consignaciones se completan cuando firman las dos partes.
+- Un pago interrumpido o con la devolución fallida ya no se cobra dos veces. Queda para revisión manual.
+- La valoración cuenta las mejoras instaladas de verdad.
+- Alejarse de un concesionario ya no borra los vehículos expuestos en los demás.
+- Los paneles ya no se quedan bloqueados después de una acción.
+
+### Seguridad
+
+- Los datos privados de un vehículo solo los ven su dueño y el personal del concesionario.
+- El precio mínimo negociable ya no llega a los jugadores.
 
 ## 1.0.0 - 2026-12-22
 

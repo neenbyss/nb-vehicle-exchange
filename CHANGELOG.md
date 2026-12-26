@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-26
 
 ### Added
 
@@ -13,15 +13,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 - Creator: the dealership holder is picked from the connected players by name or ID instead of typing an identifier; the same picker is used to import a vehicle. An identifier can still be pasted for someone who is offline.
 - Creator: capturing your position saves it at once, typed coordinates are saved on leaving the field, and there is no apply button. Showroom slots no longer ask for a vehicle model, and an empty slot is added where you stand. The society account is only asked for when an external account resource is in use. The manager identifier field, which had no effect, is gone: hire the manager from `Employees`.
-
 - Player tablet: only personal matters. Home lists what is waiting for you; `Sell` has its own section; the business and administration panels moved to a separate "Other panels" block; deals you handle as dealership staff are only in the business panel; negotiation tabs no longer overlap; the history section is now a plate check, with your own operations under contracts.
 - Business panel: each position sees only its sections. Consignments and their withdrawals are handled under purchases, and pending approvals can be given there.
 - Players no longer see the pricing formula, the suggested dealership prices, the automatic purchase ceiling or character identifiers on documents.
 - Staff without the matching permission no longer receive the business balance, its commission rules or what was paid for each vehicle.
-
 - Player catalog: maximum price filter, result count and a clear button; typed filters send one request after a pause; every server category is listed.
 - Vehicle sheet: engine and body shown as condition bars, upgrades named in the player's language, the balance left after buying (or the shortfall), and the discounted amount with the list price struck through.
 - Dealership cards are tinted with their brand color and an open dealership is shown in green.
+- Creator and dealership settings share `BrandFields` (color picker with hex input, logo with live preview); the creator identity tab groups brand and ownership fields.
 
 ### Fixed
 
@@ -35,7 +34,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Police and vehicle records listed staff names as previous owners and lost their documents after a plate change.
 - Importing a vehicle that is not in the garage no longer invents one.
 - Catalog sheet: the consignment label appeared twice and a sold vehicle still offered staff attention.
-
 - Business and administration panels stayed busy and stopped responding after almost any action, because the action waited for its own refresh.
 - Staff were never offered the dealership's signature, so purchases, sales and consignments made by a dealership could not be completed from the tablet.
 - Valuation: installed upgrades were matched by names the garage never uses (`engine` instead of `modEngine`), so real upgrades added nothing while the wheel type counted as one. Estimates, suggested prices and automatic purchase offers now follow the installed upgrades, so they change for tuned vehicles.
@@ -59,25 +57,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Administration: the operations table showed internal codes for type, step and error.
 - Creator: unsaved changes were discarded without warning when going back to the list or to administration.
 - Counts of one now read in the singular.
-
-### Security
-
-- `getVehicle` returned the private file of any dealership-owned vehicle (previous owners, event details, the open deal and listing terms) to any player. It now requires ownership or membership in that dealership.
-- The public showroom data included each listing's minimum negotiable price; it is no longer sent to clients.
-- Dealership accent color and logo were stored as free text and rendered as a CSS custom property and an image source. `DealerRules.normalizeAccent` / `normalizeLogo` now canonicalize them (`#rrggbb`; `https://` or `nui://` only) on create, draft save, publish and profile update; invalid values answer `invalid_color` / `invalid_logo`. A stored legacy logo is kept untouched unless the editor changes it.
-
-### Changed
-
-- Creator and dealership settings share `BrandFields` (color picker with hex input, logo with live preview); the creator identity tab groups brand and ownership fields.
-
-### Fixed
-
 - Dealership and admin panels crashed on several calls: services called each other's methods with `.` instead of `:` (the dealer summary, contracts, stats and negotiation lists), `EmployeeService` referenced fields it does not have (hire, rehire, fire and suspend could not run), and the admin vehicle list called a method that does not exist.
 - Player sale: the transfer rejected the vehicle with "cannot be transferred right now" because the sale itself had locked it. A locked vehicle is now accepted when the open deal is the one of the contract being signed.
 - Signing: the transfer never ran after both parties signed (the completeness check received the signature table instead of the contract), leaving the sale pending forever.
 - Accepting, rejecting, cancelling or countering a negotiation always answered "negotiation closed": the status transition bound the id and the status list in the wrong order, so no row ever matched. Same fix for dealership inventory transitions.
 - Physical contract: the item is now defined in `ox_inventory/data/items.lua` (documented), the sign panel loads the contract, and issuing no longer depends on resource start order. A reissue voids the previous copy; a startup check and `[contract-item]` log lines explain any failure.
 - Garage sync no longer fails on vehicles with engine or body health 1000: the garage 0-1000 value is converted to the 0-100 condition percentage.
+
+### Security
+
+- `getVehicle` returned the private file of any dealership-owned vehicle (previous owners, event details, the open deal and listing terms) to any player. It now requires ownership or membership in that dealership.
+- The public showroom data included each listing's minimum negotiable price; it is no longer sent to clients.
+- Dealership accent color and logo were stored as free text and rendered as a CSS custom property and an image source. `DealerRules.normalizeAccent` / `normalizeLogo` now canonicalize them (`#rrggbb`; `https://` or `nui://` only) on create, draft save, publish and profile update; invalid values answer `invalid_color` / `invalid_logo`. A stored legacy logo is kept untouched unless the editor changes it.
 
 ## [1.0.0] - 2026-12-22
 
