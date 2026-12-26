@@ -35,6 +35,7 @@ The resource detects the framework at start. You do not need to configure it. If
 | Business account | `qb-management`, `esx_addonaccount` | The business balance is stored inside the resource. |
 | Police | `nb-police-creator` | Police records are not shared. |
 | Vehicle photos | `nb-carmanager` | The photo stored in the file or the fallback image is used. |
+| On-screen notifications | `nb-hud` 0.4.0 or later | The ones from `ox_lib` are used. |
 
 ## Connect with other resources
 

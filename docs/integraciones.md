@@ -35,6 +35,7 @@ El recurso detecta el framework al arrancar. No necesitas configurarlo. Si neces
 | Cuenta de negocio | `qb-management`, `esx_addonaccount` | El saldo del negocio se guarda en el propio recurso. |
 | Policía | `nb-police-creator` | Los registros policiales no se comparten. |
 | Fotos de vehículos | `nb-carmanager` | Se usa la foto guardada en la ficha o la imagen de reserva. |
+| Avisos en pantalla | `nb-hud` 0.4.0 o superior | Se usan los de `ox_lib`. |
 
 ## Conectar con otros recursos
 

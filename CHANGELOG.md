@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- On-screen notifications appear in `nb-hud` while it runs, in each player's design. Without it, they still use `ox_lib`.
 - Consignments can be created from `Purchases` in the business panel; until now no screen did it.
 
 ### Changed
