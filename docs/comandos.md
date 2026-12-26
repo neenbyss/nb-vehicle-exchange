@@ -2,7 +2,7 @@
 title: Comandos y exports
 description: Comandos, permisos, teclas, exports y eventos de nb-vehicle-exchange para usar desde tus recursos.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: comandos
 ---
 

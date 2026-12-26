@@ -2,7 +2,7 @@
 title: Errores comunes
 description: Síntomas frecuentes de nb-vehicle-exchange, su causa y cómo solucionarlos.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: problemas
 ---
 

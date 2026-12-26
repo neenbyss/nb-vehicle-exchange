@@ -2,7 +2,7 @@
 title: Uso
 description: Qué hace cada pantalla de nb-vehicle-exchange, cómo se vende un vehículo, cómo se gestiona un concesionario y qué ajustes básicos ofrece.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: uso
 ---
 

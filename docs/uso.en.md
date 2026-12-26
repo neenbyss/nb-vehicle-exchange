@@ -2,7 +2,7 @@
 title: Usage
 description: What each nb-vehicle-exchange screen does, how to sell a vehicle, how to run a dealership and what basic settings it offers.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: uso
 ---
 

@@ -2,6 +2,13 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## [1.1.1] - 2026-12-26
+
+### Fixed
+
+- `Config.Locale` ships as `'auto'` again, so the resource follows the language of the server instead of forcing Spanish.
+- `Config.Debug` ships off, so the console no longer fills with diagnostic messages.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

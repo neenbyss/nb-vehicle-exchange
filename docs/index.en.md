@@ -2,7 +2,7 @@
 title: nb-vehicle-exchange
 description: Used vehicle trading between players and dealerships with negotiation, digital documents and permanent vehicle history.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: index
 ---
 

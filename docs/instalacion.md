@@ -2,7 +2,7 @@
 title: Instalación
 description: Instala nb-vehicle-exchange, prepara la base de datos, da permisos y comprueba que funciona.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: instalacion
 ---
 

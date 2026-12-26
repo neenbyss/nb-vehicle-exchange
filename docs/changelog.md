@@ -2,11 +2,18 @@
 title: Changelog
 description: Cambios de cada versión de nb-vehicle-exchange.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: changelog
 ---
 
 # Changelog
+
+## 1.1.1 - 2026-12-26
+
+### Corregido
+
+- El idioma sigue el del servidor. Antes salía siempre en español.
+- La consola ya no se llena de mensajes de diagnóstico.
 
 ## 1.1.0 - 2026-12-26
 
@@ -29,9 +36,6 @@ page: changelog
 - La valoración cuenta las mejoras instaladas de verdad.
 - Alejarse de un concesionario ya no borra los vehículos expuestos en los demás.
 - Los paneles ya no se quedan bloqueados después de una acción.
-
-### Seguridad
-
 - Los datos privados de un vehículo solo los ven su dueño y el personal del concesionario.
 - El precio mínimo negociable ya no llega a los jugadores.
 

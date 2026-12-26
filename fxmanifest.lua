@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'nb-vehicle-exchange'
 author 'Kamerr x Neenbyss'
-version '1.1.0'
+version '1.1.1'
 description 'Neenbyss Vehicle Exchange - used vehicle marketplace, dealerships, digital contracts and vehicle history'
 
 dependencies {

@@ -2,7 +2,7 @@
 title: Installation
 description: Install nb-vehicle-exchange, prepare the database, grant permissions and verify that it works.
 resource: nb-vehicle-exchange
-version: 1.1.0
+version: 1.1.1
 page: instalacion
 ---
 
